@@ -33,16 +33,19 @@ export async function createBooking(input: z.infer<typeof CreateBookingSchema>) 
   const endAt = addMinutes(startAt, service.duration_min)
 
   // Create SumUp checkout first (before inserting booking)
+  // Skip when SUMUP_API_KEY is not configured (local dev / sandbox)
   const tempRef = `booking_${Date.now()}`
-  let sumupCheckout: any
-  try {
-    sumupCheckout = await createSumupAuthorize({
-      amount: service.price_cents,
-      currency: 'EUR',
-      checkoutReference: tempRef,
-    })
-  } catch (e: any) {
-    return { error: `SumUp indisponible : ${e.message}` }
+  let sumupCheckout: any = null
+  if (process.env.SUMUP_API_KEY) {
+    try {
+      sumupCheckout = await createSumupAuthorize({
+        amount: service.price_cents,
+        currency: 'EUR',
+        checkoutReference: tempRef,
+      })
+    } catch (e: any) {
+      return { error: `SumUp indisponible : ${e.message}` }
+    }
   }
 
   const { data: booking, error } = await admin.from('bookings').insert({
@@ -54,8 +57,8 @@ export async function createBooking(input: z.infer<typeof CreateBookingSchema>) 
     start_at: startAt.toISOString(),
     end_at: endAt.toISOString(),
     status: 'pending',
-    sumup_checkout_id: sumupCheckout.id,
-    sumup_authorized_amount_cents: service.price_cents,
+    sumup_checkout_id: sumupCheckout?.id ?? null,
+    sumup_authorized_amount_cents: sumupCheckout ? service.price_cents : null,
     lock_expires_at: addMinutes(new Date(), 10).toISOString(),
   }).select().single()
 
