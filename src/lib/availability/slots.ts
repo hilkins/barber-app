@@ -1,0 +1,60 @@
+import { parseISO, isBefore } from 'date-fns'
+
+interface Availability { day_of_week: number; start_time: string; end_time: string }
+interface AvailabilityException {
+  date: string; unavailable_all_day: boolean
+  start_time?: string | null; end_time?: string | null
+}
+interface ExistingBooking { start_at: string; end_at: string }
+export interface Slot { start: string; startISO: string; endISO: string }
+
+interface Options {
+  availabilities: Availability[]
+  exceptions: AvailabilityException[]
+  existingBookings: ExistingBooking[]
+  serviceDurationMin: number
+  date: Date
+}
+
+function timeToMinutes(time: string) {
+  const [h, m] = time.split(':').map(Number)
+  return h * 60 + m
+}
+
+function minutesToDisplay(minutes: number) {
+  const h = Math.floor(minutes / 60).toString().padStart(2, '0')
+  const m = (minutes % 60).toString().padStart(2, '0')
+  return `${h}:${m}`
+}
+
+export function generateSlots({ availabilities, exceptions, existingBookings, serviceDurationMin, date }: Options): Slot[] {
+  // Use UTC day/date to avoid timezone shifts when date is created from ISO string (midnight UTC)
+  const dayOfWeek = date.getUTCDay()
+  const dateStr = date.toISOString().substring(0, 10)
+  const exception = exceptions.find(e => e.date === dateStr)
+  if (exception?.unavailable_all_day) return []
+  const avail = availabilities.find(a => a.day_of_week === dayOfWeek)
+  if (!avail) return []
+  const startTime = exception?.start_time ?? avail.start_time
+  const endTime = exception?.end_time ?? avail.end_time
+  const startMin = timeToMinutes(startTime)
+  const endMin = timeToMinutes(endTime)
+  // Base UTC timestamp for the date (midnight UTC)
+  const baseUTC = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
+  const slots: Slot[] = []
+  for (let cur = startMin; cur + serviceDurationMin <= endMin; cur += serviceDurationMin) {
+    const slotStart = new Date(baseUTC + cur * 60 * 1000)
+    const slotEnd = new Date(baseUTC + (cur + serviceDurationMin) * 60 * 1000)
+    const hasConflict = existingBookings.some(b => {
+      const bStart = parseISO(b.start_at)
+      const bEnd = parseISO(b.end_at)
+      return isBefore(slotStart, bEnd) && isBefore(bStart, slotEnd)
+    })
+    if (!hasConflict) slots.push({
+      start: minutesToDisplay(cur),
+      startISO: slotStart.toISOString(),
+      endISO: slotEnd.toISOString(),
+    })
+  }
+  return slots
+}
