@@ -1,29 +1,48 @@
 import { requireAuth } from '@/lib/auth/session'
+import { createAdminClient } from '@/lib/db/client'
+import AccountTabs from '@/components/AccountTabs'
 
-export default async function AccountPage() {
+const SALON_ID = process.env.NEXT_PUBLIC_SALON_ID ?? ''
+
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>
+}) {
   const user = await requireAuth()
+  const admin = createAdminClient()
+  const { tab } = await searchParams
+
+  const [
+    { data: bookings },
+    { data: card },
+    { data: rewards },
+  ] = await Promise.all([
+    admin.from('bookings')
+      .select('id, start_at, end_at, status, barbers(users(full_name)), services(name, price_cents)')
+      .eq('client_id', user.id)
+      .order('start_at', { ascending: false })
+      .limit(20),
+    admin.from('loyalty_cards')
+      .select('*')
+      .eq('client_id', user.id)
+      .eq('salon_id', SALON_ID)
+      .single()
+      .then(r => r),
+    admin.from('loyalty_rewards')
+      .select('*')
+      .eq('salon_id', SALON_ID)
+      .eq('is_active', true)
+      .order('stamps_required'),
+  ])
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-6">Mon compte</h1>
-      <div className="bg-white rounded-lg border p-6 space-y-4">
-        <div>
-          <div className="text-sm text-gray-500">Nom</div>
-          <div className="font-medium">{user.full_name ?? '—'}</div>
-        </div>
-        <div>
-          <div className="text-sm text-gray-500">Email</div>
-          <div className="font-medium">{user.email}</div>
-        </div>
-        <div>
-          <div className="text-sm text-gray-500">Téléphone</div>
-          <div className="font-medium">{user.phone ?? '—'}</div>
-        </div>
-        <div>
-          <div className="text-sm text-gray-500">Rappels SMS</div>
-          <div className="font-medium">{user.sms_opt_in ? 'Activés' : 'Désactivés'}</div>
-        </div>
-      </div>
-    </div>
+    <AccountTabs
+      user={user}
+      bookings={bookings ?? []}
+      loyaltyCard={card ?? null}
+      rewards={rewards ?? []}
+      defaultTab={tab ?? 'reservations'}
+    />
   )
 }
