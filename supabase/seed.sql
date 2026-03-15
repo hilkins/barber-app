@@ -28,21 +28,19 @@ declare
 begin
 
   -- 1. Auth users
-  insert into auth.users (id, email, encrypted_password, email_confirmed_at,
-    created_at, updated_at, raw_app_meta_data, raw_user_meta_data, role, aud)
+  -- All token fields must be '' (not NULL) for GoTrue to work correctly
+  insert into auth.users (
+    id, instance_id, email, encrypted_password, email_confirmed_at,
+    created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
+    role, aud, is_super_admin,
+    confirmation_token, recovery_token, email_change_token_new, email_change)
   values
-    (owner_auth,   'owner@salon.local',   crypt('password123', gen_salt('bf')), now(), now(), now(),
-     '{"provider":"email","providers":["email"]}', '{"full_name":"Mohammed Karim"}',   'authenticated', 'authenticated'),
-    (barber1_auth, 'karim@salon.local',   crypt('password123', gen_salt('bf')), now(), now(), now(),
-     '{"provider":"email","providers":["email"]}', '{"full_name":"Karim Mansour"}',    'authenticated', 'authenticated'),
-    (barber2_auth, 'youssef@salon.local', crypt('password123', gen_salt('bf')), now(), now(), now(),
-     '{"provider":"email","providers":["email"]}', '{"full_name":"Youssef Belkacem"}', 'authenticated', 'authenticated'),
-    (client1_auth, 'thomas@example.com',  crypt('password123', gen_salt('bf')), now(), now(), now(),
-     '{"provider":"email","providers":["email"]}', '{"full_name":"Thomas Dupont"}',    'authenticated', 'authenticated'),
-    (client2_auth, 'marie@example.com',   crypt('password123', gen_salt('bf')), now(), now(), now(),
-     '{"provider":"email","providers":["email"]}', '{"full_name":"Marie Leclerc"}',    'authenticated', 'authenticated'),
-    (client3_auth, 'alex@example.com',    crypt('password123', gen_salt('bf')), now(), now(), now(),
-     '{"provider":"email","providers":["email"]}', '{"full_name":"Alexandre Martin"}', 'authenticated', 'authenticated')
+    (owner_auth,   '00000000-0000-0000-0000-000000000000', 'owner@salon.local',   crypt('password123', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Mohammed Karim"}',   'authenticated', 'authenticated', false, '', '', '', ''),
+    (barber1_auth, '00000000-0000-0000-0000-000000000000', 'karim@salon.local',   crypt('password123', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Karim Mansour"}',    'authenticated', 'authenticated', false, '', '', '', ''),
+    (barber2_auth, '00000000-0000-0000-0000-000000000000', 'youssef@salon.local', crypt('password123', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Youssef Belkacem"}', 'authenticated', 'authenticated', false, '', '', '', ''),
+    (client1_auth, '00000000-0000-0000-0000-000000000000', 'thomas@example.com',  crypt('password123', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Thomas Dupont"}',    'authenticated', 'authenticated', false, '', '', '', ''),
+    (client2_auth, '00000000-0000-0000-0000-000000000000', 'marie@example.com',   crypt('password123', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Marie Leclerc"}',    'authenticated', 'authenticated', false, '', '', '', ''),
+    (client3_auth, '00000000-0000-0000-0000-000000000000', 'alex@example.com',    crypt('password123', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Alexandre Martin"}', 'authenticated', 'authenticated', false, '', '', '', '')
   on conflict (id) do nothing;
 
   -- 2. Public users
