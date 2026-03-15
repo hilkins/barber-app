@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth/session'
-import { LogoutButton } from '@/components/LogoutButton'
+import { ProfileMenu } from '@/components/ProfileMenu'
 
 export default async function ClientLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAuth()
@@ -12,8 +12,7 @@ export default async function ClientLayout({ children }: { children: React.React
           <nav className="flex items-center gap-4">
             <Link href="/barbers" className="text-gray-600 hover:text-black text-sm">Nos coiffeurs</Link>
             <Link href="/booking" className="bg-black text-white px-4 py-2 rounded-lg text-sm hover:bg-gray-800">Réserver</Link>
-            <span className="text-sm text-gray-700 font-medium">{user.full_name ?? user.email}</span>
-            <LogoutButton />
+            <ProfileMenu />
           </nav>
         </div>
       </header>

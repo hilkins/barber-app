@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { getUser } from '@/lib/auth/session'
-import { LogoutButton } from '@/components/LogoutButton'
+import { ProfileMenu } from '@/components/ProfileMenu'
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser()
@@ -14,20 +14,13 @@ export default async function PublicLayout({ children }: { children: React.React
             <Link href="/barbers" className="text-gray-600 hover:text-black text-sm">Nos coiffeurs</Link>
             <Link href="/booking" className="bg-black text-white px-4 py-2 rounded-lg text-sm hover:bg-gray-800">Réserver</Link>
             {user ? (
-              <>
-                {user.roles.some((r: string) => ['barber', 'owner'].includes(r)) && (
-                  <Link
-                    href={user.roles.includes('owner') ? '/admin' : '/dashboard'}
-                    className="text-sm text-gray-600 hover:text-black"
-                  >
-                    Dashboard
-                  </Link>
-                )}
-                <Link href="/account" className="text-sm text-gray-700 font-medium hover:text-black">
-                  {user.full_name ?? user.email}
-                </Link>
-                <LogoutButton />
-              </>
+              <ProfileMenu
+                dashboardHref={
+                  user.roles.includes('owner') ? '/admin' :
+                  user.roles.includes('barber') ? '/dashboard' :
+                  undefined
+                }
+              />
             ) : (
               <Link href="/auth/login" className="text-sm text-gray-600 hover:text-black border border-gray-300 px-3 py-1.5 rounded-lg">
                 Connexion
