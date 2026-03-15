@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/db/client'
 import { requireRole } from '@/lib/auth/session'
 
@@ -33,6 +34,7 @@ export async function upsertBarber(data: {
       await admin.from('users').update({ roles: [...user.roles, 'barber'] }).eq('id', data.userId)
     }
   }
+  revalidatePath('/admin/barbers')
   return { success: true }
 }
 
@@ -40,6 +42,7 @@ export async function deleteBarber(id: string) {
   await requireRole('owner')
   const admin = createAdminClient()
   await admin.from('barbers').delete().eq('id', id)
+  revalidatePath('/admin/barbers')
   return { success: true }
 }
 
@@ -65,6 +68,7 @@ export async function upsertService(data: {
   } else {
     await admin.from('services').insert(payload)
   }
+  revalidatePath('/admin/services')
   return { success: true }
 }
 
@@ -72,6 +76,7 @@ export async function deleteService(id: string) {
   await requireRole('owner')
   const admin = createAdminClient()
   await admin.from('services').delete().eq('id', id)
+  revalidatePath('/admin/services')
   return { success: true }
 }
 
@@ -95,6 +100,7 @@ export async function upsertLoyaltyReward(data: {
   } else {
     await admin.from('loyalty_rewards').insert(payload)
   }
+  revalidatePath('/admin/loyalty-rewards')
   return { success: true }
 }
 
@@ -102,6 +108,7 @@ export async function deleteLoyaltyReward(id: string) {
   await requireRole('owner')
   const admin = createAdminClient()
   await admin.from('loyalty_rewards').delete().eq('id', id)
+  revalidatePath('/admin/loyalty-rewards')
   return { success: true }
 }
 
@@ -120,5 +127,6 @@ export async function upsertSalonSettings(data: {
     ...(data.phone !== undefined && { phone: data.phone }),
     ...(data.cancellationWindowHours !== undefined && { cancellation_window_hours: data.cancellationWindowHours }),
   }).eq('id', data.id)
+  revalidatePath('/admin/settings')
   return { success: true }
 }
