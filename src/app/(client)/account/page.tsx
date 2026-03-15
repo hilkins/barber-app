@@ -19,7 +19,7 @@ export default async function AccountPage({
     { data: rewards },
   ] = await Promise.all([
     admin.from('bookings')
-      .select('id, start_at, end_at, status, barbers(users(full_name)), services(name, price_cents)')
+      .select('id, start_at, end_at, status, barber_id, service_id, barbers(id, users(full_name)), services(id, name, price_cents)')
       .eq('client_id', user.id)
       .order('start_at', { ascending: false })
       .limit(20),

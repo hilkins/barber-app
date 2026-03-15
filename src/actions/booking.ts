@@ -5,9 +5,11 @@ import { getUser } from '@/lib/auth/session'
 import { createSumupAuthorize, captureCheckout, cancelAuthorization } from '@/lib/sumup/client'
 import { sendEmail } from '@/lib/email/client'
 import { bookingCancelledTemplate } from '@/lib/email/templates/booking-cancelled'
+import { generateSlots } from '@/lib/availability/slots'
 import { z } from 'zod'
 import { addMinutes, format } from 'date-fns'
 import { fr } from 'date-fns/locale'
+import { revalidatePath } from 'next/cache'
 
 const CreateBookingSchema = z.object({
   salonId: z.string().uuid(),
@@ -149,6 +151,77 @@ export async function completeBooking(bookingId: string) {
     }
   }
 
+  return { success: true }
+}
+
+export async function getAvailableSlots(barberId: string, serviceId: string, dateStr: string, excludeBookingId?: string) {
+  const admin = createAdminClient()
+  const date = new Date(dateStr + 'T00:00:00Z')
+
+  const [
+    { data: service },
+    { data: availabilities },
+    { data: exceptions },
+    { data: bookings },
+  ] = await Promise.all([
+    admin.from('services').select('duration_min').eq('id', serviceId).single(),
+    admin.from('availabilities').select('day_of_week, start_time, end_time').eq('barber_id', barberId),
+    admin.from('availability_exceptions').select('date, unavailable_all_day, start_time, end_time').eq('barber_id', barberId),
+    admin.from('bookings')
+      .select('start_at, end_at')
+      .eq('barber_id', barberId)
+      .in('status', ['pending', 'confirmed'])
+      .neq('id', excludeBookingId ?? '00000000-0000-0000-0000-000000000000'),
+  ])
+
+  if (!service) return { slots: [] }
+
+  const slots = generateSlots({
+    availabilities: availabilities ?? [],
+    exceptions: (exceptions ?? []).map(e => ({ ...e, unavailable_all_day: e.unavailable_all_day ?? false })),
+    existingBookings: bookings ?? [],
+    serviceDurationMin: service.duration_min,
+    date,
+  })
+
+  return { slots }
+}
+
+export async function rescheduleBooking(bookingId: string, newStartAt: string) {
+  const user = await getUser()
+  if (!user) return { error: 'Non authentifié' }
+  const admin = createAdminClient()
+
+  const { data: booking } = await admin.from('bookings')
+    .select('*, services(duration_min), salons(cancellation_window_hours)')
+    .eq('id', bookingId).single()
+  if (!booking) return { error: 'Réservation introuvable' }
+
+  const isOwner = booking.client_id === user.id
+  const isStaff = user.roles.some((r: string) => ['barber', 'owner'].includes(r))
+  if (!isOwner && !isStaff) return { error: 'Non autorisé' }
+
+  const windowHours = (booking.salons as any)?.cancellation_window_hours ?? 24
+  const hoursUntil = (new Date(booking.start_at).getTime() - Date.now()) / 3600000
+  if (hoursUntil < windowHours) {
+    return { error: `Modification impossible moins de ${windowHours}h avant le rendez-vous` }
+  }
+
+  const durationMin = (booking.services as any)?.duration_min ?? 30
+  const startAt = new Date(newStartAt)
+  const endAt = addMinutes(startAt, durationMin)
+
+  const { error } = await admin.from('bookings').update({
+    start_at: startAt.toISOString(),
+    end_at: endAt.toISOString(),
+  }).eq('id', bookingId)
+
+  if (error) {
+    if (error.code === '23505') return { error: 'Créneau déjà pris' }
+    return { error: 'Erreur lors du déplacement' }
+  }
+
+  revalidatePath('/account')
   return { success: true }
 }
 
