@@ -16,9 +16,9 @@ export async function middleware(request: NextRequest) {
       },
     }
   )
-  const { data: { session } } = await supabase.auth.getSession()
+  const { data: { user } } = await supabase.auth.getUser()
   const path = request.nextUrl.pathname
-  if (PROTECTED.some(p => path.startsWith(p)) && !session) {
+  if (PROTECTED.some(p => path.startsWith(p)) && !user) {
     return NextResponse.redirect(new URL('/auth/login', request.url))
   }
   return response

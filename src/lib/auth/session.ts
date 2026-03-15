@@ -2,17 +2,12 @@ import { createClient, createAdminClient } from '@/lib/db/client'
 import type { Role, User } from '@/lib/db/types'
 import { redirect } from 'next/navigation'
 
-export async function getSession() {
-  const supabase = createClient()
-  const { data: { session } } = await supabase.auth.getSession()
-  return session
-}
-
 export async function getUser(): Promise<User | null> {
-  const session = await getSession()
-  if (!session) return null
+  const supabase = await createClient()
+  const { data: { user: authUser }, error } = await supabase.auth.getUser()
+  if (error || !authUser) return null
   const admin = createAdminClient()
-  const { data } = await admin.from('users').select('*').eq('id', session.user.id).single()
+  const { data } = await admin.from('users').select('*').eq('id', authUser.id).single()
   return data
 }
 
