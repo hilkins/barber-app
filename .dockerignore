@@ -1,0 +1,11 @@
+node_modules
+.next
+.worktrees
+.superpowers
+.env.local
+.env*.local
+trigger/
+tests/
+docs/
+*.md
+.git
