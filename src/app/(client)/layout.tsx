@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireAuth } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
 import { ProfileMenu } from "@/components/ProfileMenu";
 import SiteHeader from "@/components/SiteHeader";
 
@@ -9,6 +10,12 @@ export default async function ClientLayout({
   children: React.ReactNode;
 }) {
   const user = await requireAuth();
+
+  // Staff aren't clients — send them to their dashboard
+  if (user.roles.includes("owner") || user.roles.includes("barber")) {
+    redirect("/admin");
+  }
+
   return (
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
       <SiteHeader logoSize="text-2xl" maxWidth="max-w-5xl">
@@ -26,16 +33,9 @@ export default async function ClientLayout({
         >
           Réserver
         </Link>
-        <ProfileMenu
-          dashboardHref={
-            user.roles.includes("owner") || user.roles.includes("barber")
-              ? "/admin"
-              : undefined
-          }
-          theme="dark"
-        />
+        <ProfileMenu theme="dark" />
       </SiteHeader>
-      <main className="max-w-3xl mx-auto px-6 py-10">{children}</main>
+      <main className="max-w-5xl mx-auto px-6 py-10">{children}</main>
     </div>
   );
 }

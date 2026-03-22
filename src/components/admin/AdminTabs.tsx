@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import BarbersSection from "./BarbersSection";
 import ServicesSection from "./ServicesSection";
@@ -32,14 +30,6 @@ const BarberCalendar = dynamic(() => import("@/components/BarberCalendar"), {
   ),
 });
 
-type OwnerTab =
-  | "planning"
-  | "coiffeurs"
-  | "prestations"
-  | "fidelite"
-  | "parametres";
-type Tab = "agenda" | OwnerTab;
-
 interface OwnerData {
   stats: { totalBookings: number; totalClients: number; activeBarbers: number };
   salonId: string;
@@ -51,7 +41,7 @@ interface OwnerData {
 }
 
 interface Props {
-  defaultTab: string;
+  tab: string;
   isOwner: boolean;
   barberId: string | null;
   barberAvailabilities: any[];
@@ -59,39 +49,12 @@ interface Props {
 }
 
 export default function AdminTabs({
-  defaultTab,
+  tab,
   isOwner,
   barberId,
   barberAvailabilities,
   ownerData,
 }: Props) {
-  const router = useRouter();
-
-  const tabs: { id: Tab; label: string }[] = [
-    ...(barberId ? [{ id: "agenda" as Tab, label: "Agenda" }] : []),
-    ...(isOwner
-      ? [
-          { id: "planning" as Tab, label: "Planning" },
-          { id: "coiffeurs" as Tab, label: "Coiffeurs" },
-          { id: "prestations" as Tab, label: "Prestations" },
-          { id: "fidelite" as Tab, label: "Fidélité" },
-          { id: "parametres" as Tab, label: "Paramètres" },
-        ]
-      : []),
-  ];
-
-  const validIds = tabs.map((t) => t.id);
-  const [tab, setTab] = useState<Tab>(
-    validIds.includes(defaultTab as Tab)
-      ? (defaultTab as Tab)
-      : (tabs[0]?.id ?? "agenda"),
-  );
-
-  function changeTab(t: Tab) {
-    setTab(t);
-    router.replace(`/admin?tab=${t}`, { scroll: false });
-  }
-
   const planningBarbers = (ownerData?.barbers ?? []).map((b: any) => ({
     id: b.id,
     name: b.users?.full_name ?? b.users?.email ?? "Coiffeur",
@@ -99,69 +62,36 @@ export default function AdminTabs({
 
   return (
     <div>
-      {/* Page heading + owner stats */}
-      <div className="flex items-start justify-between mb-8">
-        <div>
-          <h1
-            className="font-serif font-light text-3xl mb-1"
-            style={{ color: "var(--charcoal)" }}
-          >
-            {isOwner ? "Tableau de bord" : "Mon agenda"}
-          </h1>
-          <div className="gold-rule" />
-        </div>
-        {isOwner && ownerData && (
-          <div
-            className="flex gap-6 font-sans text-sm"
-            style={{ color: "var(--muted-foreground)" }}
-          >
-            {[
-              { value: ownerData.stats.totalBookings, label: "réservations" },
-              { value: ownerData.stats.totalClients, label: "clients" },
-              { value: ownerData.stats.activeBarbers, label: "coiffeurs" },
-            ].map(({ value, label }) => (
-              <div key={label} className="text-right">
-                <div
-                  className="font-sans font-medium text-xl"
-                  style={{ color: "var(--charcoal)" }}
-                >
-                  {value}
-                </div>
-                <div className="text-xs tracking-wide">{label}</div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Tabs */}
-      {tabs.length > 1 && (
+      {/* Owner stats */}
+      {isOwner && ownerData && (
         <div
-          className="flex gap-0 mb-8 overflow-x-auto"
+          className="flex gap-6 font-sans mb-8 pb-8"
           style={{ borderBottom: "1px solid var(--border)" }}
         >
-          {tabs.map(({ id, label }) => (
-            <button
-              key={id}
-              onClick={() => changeTab(id)}
-              className="font-sans text-sm px-5 py-3 -mb-px transition-colors whitespace-nowrap"
-              style={{
-                color:
-                  tab === id ? "var(--charcoal)" : "var(--muted-foreground)",
-                borderBottom:
-                  tab === id
-                    ? "2px solid var(--gold)"
-                    : "2px solid transparent",
-                fontWeight: tab === id ? 500 : 400,
-              }}
-            >
-              {label}
-            </button>
+          {[
+            { value: ownerData.stats.totalBookings, label: "réservations" },
+            { value: ownerData.stats.totalClients, label: "clients" },
+            { value: ownerData.stats.activeBarbers, label: "coiffeurs actifs" },
+          ].map(({ value, label }) => (
+            <div key={label}>
+              <div
+                className="font-sans font-medium text-2xl"
+                style={{ color: "var(--charcoal)" }}
+              >
+                {value}
+              </div>
+              <div
+                className="font-sans text-xs tracking-wide mt-0.5"
+                style={{ color: "var(--muted-foreground)" }}
+              >
+                {label}
+              </div>
+            </div>
           ))}
         </div>
       )}
 
-      {/* Tab content */}
+      {/* Section content */}
       {tab === "agenda" && barberId && (
         <BarberCalendar
           barberId={barberId}

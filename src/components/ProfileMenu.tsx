@@ -5,13 +5,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-export function ProfileMenu({
-  dashboardHref,
-  theme = "light",
-}: {
-  dashboardHref?: string;
-  theme?: "light" | "dark";
-}) {
+export function ProfileMenu({ theme = "light" }: { theme?: "light" | "dark" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -78,16 +72,6 @@ export function ProfileMenu({
           >
             Mon compte
           </Link>
-          {dashboardHref && (
-            <Link
-              href={dashboardHref}
-              onClick={() => setOpen(false)}
-              className="block px-4 py-2.5 font-sans text-sm tracking-wide transition-colors hover:bg-muted"
-              style={{ color: "var(--foreground)" }}
-            >
-              Dashboard
-            </Link>
-          )}
           <div
             style={{
               height: "1px",

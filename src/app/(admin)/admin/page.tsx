@@ -102,9 +102,11 @@ export default async function AdminDashboard({
     };
   }
 
+  const activeTab = tab ?? (barberId && !isOwner ? "agenda" : "planning");
+
   return (
     <AdminTabs
-      defaultTab={tab ?? (barberId && !isOwner ? "agenda" : "planning")}
+      tab={activeTab}
       isOwner={isOwner}
       barberId={barberId}
       barberAvailabilities={barberAvailabilities}
