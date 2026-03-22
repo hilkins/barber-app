@@ -1,261 +1,488 @@
-'use client'
+"use client";
 
-import { useEffect, useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { format, addDays } from 'date-fns'
-import { fr } from 'date-fns/locale'
+import { useEffect, useState } from "react";
+import { format, addDays } from "date-fns";
+import { fr } from "date-fns/locale";
 
-interface Service { id: string; name: string; duration_min: number; price_cents: number }
-interface Barber { id: string; bio: string | null; photo_url: string | null; users: { full_name: string | null } | null }
-interface Slot { start: string; startISO: string; endISO: string }
+interface Service {
+  id: string;
+  name: string;
+  duration_min: number;
+  price_cents: number;
+}
+interface Barber {
+  id: string;
+  bio: string | null;
+  photo_url: string | null;
+  users: { full_name: string | null } | null;
+}
+interface Slot {
+  start: string;
+  startISO: string;
+  endISO: string;
+}
 
 export interface SelectionResult {
-  barberId: string
-  barberName: string
-  serviceId: string
-  serviceName: string
-  serviceDurationMin: number
-  servicePriceCents: number
-  startAt: string
-  slotDisplay: string
+  barberId: string;
+  barberName: string;
+  serviceId: string;
+  serviceName: string;
+  serviceDurationMin: number;
+  servicePriceCents: number;
+  startAt: string;
+  slotDisplay: string;
 }
 
 interface Props {
-  salonId: string
-  onSelect: (result: SelectionResult) => void
+  salonId: string;
+  onSelect: (result: SelectionResult) => void;
+}
+
+const STEP_LABEL: React.CSSProperties = {
+  color: "var(--charcoal)",
+};
+const MUTED: React.CSSProperties = { color: "var(--muted-foreground)" };
+const CARD_BASE: React.CSSProperties = {
+  background: "var(--card)",
+  border: "1px solid var(--border)",
+  borderRadius: "2px",
+};
+const CARD_SELECTED: React.CSSProperties = {
+  background: "var(--gold-light)",
+  border: "1px solid var(--gold)",
+  borderRadius: "2px",
+};
+const CARD_HOVER_BORDER = "var(--gold)";
+
+function SectionHeading({
+  children,
+  action,
+}: {
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between mb-3">
+      <h2 className="font-serif font-light text-xl" style={STEP_LABEL}>
+        {children}
+      </h2>
+      {action}
+    </div>
+  );
+}
+
+function ModifyButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="font-sans text-xs tracking-widest uppercase transition-opacity hover:opacity-70"
+      style={{
+        color: "var(--gold)",
+        borderBottom: "1px solid var(--gold)",
+        paddingBottom: "1px",
+      }}
+    >
+      Modifier
+    </button>
+  );
+}
+
+function CollapsedRow({ children }: { children: React.ReactNode }) {
+  return (
+    <div
+      className="px-4 py-3 flex items-center gap-3 rounded-sm"
+      style={{ background: "var(--muted)", border: "1px solid var(--border)" }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function SelectableCard({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full text-left px-4 py-3.5 rounded-sm transition-colors"
+      style={selected ? CARD_SELECTED : CARD_BASE}
+      onMouseEnter={(e) => {
+        if (!selected)
+          (e.currentTarget as HTMLElement).style.borderColor =
+            CARD_HOVER_BORDER;
+      }}
+      onMouseLeave={(e) => {
+        if (!selected)
+          (e.currentTarget as HTMLElement).style.borderColor = "var(--border)";
+      }}
+    >
+      {children}
+    </button>
+  );
 }
 
 export default function SelectionStep({ salonId, onSelect }: Props) {
-  const [services, setServices] = useState<Service[]>([])
-  const [loadingServices, setLoadingServices] = useState(true)
+  const [services, setServices] = useState<Service[]>([]);
+  const [loadingServices, setLoadingServices] = useState(true);
 
-  const [selectedService, setSelectedService] = useState<Service | null>(null)
-  const [serviceCollapsed, setServiceCollapsed] = useState(false)
+  const [selectedService, setSelectedService] = useState<Service | null>(null);
+  const [serviceCollapsed, setServiceCollapsed] = useState(false);
 
-  const [barbers, setBarbers] = useState<Barber[]>([])
-  const [loadingBarbers, setLoadingBarbers] = useState(false)
-  const [selectedBarber, setSelectedBarber] = useState<Barber | null>(null)
-  const [barberCollapsed, setBarberCollapsed] = useState(false)
+  const [barbers, setBarbers] = useState<Barber[]>([]);
+  const [loadingBarbers, setLoadingBarbers] = useState(false);
+  const [selectedBarber, setSelectedBarber] = useState<Barber | null>(null);
+  const [barberCollapsed, setBarberCollapsed] = useState(false);
 
-  const [selectedDate, setSelectedDate] = useState(new Date())
-  const [slots, setSlots] = useState<Slot[]>([])
-  const [loadingSlots, setLoadingSlots] = useState(false)
-  const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null)
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
 
-  const days = Array.from({ length: 14 }, (_, i) => addDays(new Date(), i))
+  const days = Array.from({ length: 14 }, (_, i) => addDays(new Date(), i));
 
   useEffect(() => {
     fetch(`/api/services?salonId=${salonId}`)
-      .then(r => r.json())
-      .then(data => { setServices(data); setLoadingServices(false) })
-      .catch(() => setLoadingServices(false))
-  }, [salonId])
+      .then((r) => r.json())
+      .then((data) => {
+        setServices(data);
+        setLoadingServices(false);
+      })
+      .catch(() => setLoadingServices(false));
+  }, [salonId]);
 
   function selectService(service: Service) {
-    setSelectedService(service)
-    setServiceCollapsed(true)
-    setSelectedBarber(null)
-    setBarberCollapsed(false)
-    setSlots([])
-    setSelectedSlot(null)
-    setLoadingBarbers(true)
+    setSelectedService(service);
+    setServiceCollapsed(true);
+    setSelectedBarber(null);
+    setBarberCollapsed(false);
+    setSlots([]);
+    setSelectedSlot(null);
+    setLoadingBarbers(true);
     fetch(`/api/barbers?salonId=${salonId}&serviceId=${service.id}`)
-      .then(r => r.json())
-      .then(data => { setBarbers(data); setLoadingBarbers(false) })
-      .catch(() => setLoadingBarbers(false))
+      .then((r) => r.json())
+      .then((data) => {
+        setBarbers(data);
+        setLoadingBarbers(false);
+      })
+      .catch(() => setLoadingBarbers(false));
   }
 
   function selectBarber(barber: Barber) {
-    setSelectedBarber(barber)
-    setBarberCollapsed(true)
-    setSelectedSlot(null)
-    setSelectedDate(new Date())
-    loadSlots(barber, new Date())
+    setSelectedBarber(barber);
+    setBarberCollapsed(true);
+    setSelectedSlot(null);
+    setSelectedDate(new Date());
+    loadSlots(barber, new Date());
   }
 
   function loadSlots(barber: Barber, date: Date) {
-    if (!selectedService) return
-    setLoadingSlots(true)
-    setSlots([])
-    setSelectedSlot(null)
-    const dateStr = format(date, 'yyyy-MM-dd')
-    fetch(`/api/slots?barberId=${barber.id}&date=${dateStr}&duration=${selectedService.duration_min}`)
-      .then(r => r.json())
-      .then(data => { setSlots(data); setLoadingSlots(false) })
-      .catch(() => setLoadingSlots(false))
+    if (!selectedService) return;
+    setLoadingSlots(true);
+    setSlots([]);
+    setSelectedSlot(null);
+    const dateStr = format(date, "yyyy-MM-dd");
+    fetch(
+      `/api/slots?barberId=${barber.id}&date=${dateStr}&duration=${selectedService.duration_min}`,
+    )
+      .then((r) => r.json())
+      .then((data) => {
+        setSlots(data);
+        setLoadingSlots(false);
+      })
+      .catch(() => setLoadingSlots(false));
   }
 
   function handleDateChange(date: Date) {
-    setSelectedDate(date)
-    if (selectedBarber) loadSlots(selectedBarber, date)
+    setSelectedDate(date);
+    if (selectedBarber) loadSlots(selectedBarber, date);
   }
 
   function handleConfirm() {
-    if (!selectedService || !selectedBarber || !selectedSlot) return
-    const display = `${format(selectedDate, 'd MMMM', { locale: fr })} à ${selectedSlot.start}`
+    if (!selectedService || !selectedBarber || !selectedSlot) return;
     onSelect({
       barberId: selectedBarber.id,
-      barberName: selectedBarber.users?.full_name ?? 'Coiffeur',
+      barberName: selectedBarber.users?.full_name ?? "Coiffeur",
       serviceId: selectedService.id,
       serviceName: selectedService.name,
       serviceDurationMin: selectedService.duration_min,
       servicePriceCents: selectedService.price_cents,
       startAt: selectedSlot.startISO,
-      slotDisplay: display,
-    })
+      slotDisplay: `${format(selectedDate, "d MMMM", { locale: fr })} à ${selectedSlot.start}`,
+    });
   }
 
   if (loadingServices) {
-    return <div className="text-center py-8 text-gray-500">Chargement...</div>
+    return (
+      <div className="py-12 text-center">
+        <p className="font-sans text-sm" style={MUTED}>
+          Chargement…
+        </p>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6">
-
-      {/* 1. Service */}
+    <div className="space-y-8">
+      {/* 1 — Service */}
       <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold">Prestation</h2>
-          {serviceCollapsed && selectedService && (
-            <button
-              className="text-sm text-gray-500 underline"
-              onClick={() => { setServiceCollapsed(false); setSelectedBarber(null); setBarberCollapsed(false); setSlots([]); setSelectedSlot(null) }}
-            >
-              Modifier
-            </button>
-          )}
-        </div>
+        <SectionHeading
+          action={
+            serviceCollapsed && selectedService ? (
+              <ModifyButton
+                onClick={() => {
+                  setServiceCollapsed(false);
+                  setSelectedBarber(null);
+                  setBarberCollapsed(false);
+                  setSlots([]);
+                  setSelectedSlot(null);
+                }}
+              />
+            ) : undefined
+          }
+        >
+          Prestation
+        </SectionHeading>
 
         {serviceCollapsed && selectedService ? (
-          <div className="bg-gray-50 rounded-lg border px-4 py-3 flex justify-between items-center">
-            <span className="font-medium">{selectedService.name}</span>
-            <span className="text-sm text-gray-500">{selectedService.duration_min} min · {(selectedService.price_cents / 100).toFixed(2)} €</span>
-          </div>
+          <CollapsedRow>
+            <span
+              className="font-sans font-medium text-sm flex-1"
+              style={{ color: "var(--foreground)" }}
+            >
+              {selectedService.name}
+            </span>
+            <span className="font-sans text-xs" style={MUTED}>
+              {selectedService.duration_min} min ·{" "}
+              {(selectedService.price_cents / 100).toFixed(2)} €
+            </span>
+          </CollapsedRow>
+        ) : services.length === 0 ? (
+          <p className="font-sans text-sm" style={MUTED}>
+            Aucune prestation disponible.
+          </p>
         ) : (
           <div className="grid gap-2">
-            {services.map(s => (
-              <Card
+            {services.map((s) => (
+              <SelectableCard
                 key={s.id}
-                className={`p-4 cursor-pointer transition-colors ${selectedService?.id === s.id ? 'border-black bg-gray-50' : 'hover:bg-gray-50'}`}
+                selected={selectedService?.id === s.id}
                 onClick={() => selectService(s)}
               >
                 <div className="flex justify-between items-center">
                   <div>
-                    <div className="font-medium">{s.name}</div>
-                    <div className="text-sm text-gray-500">{s.duration_min} min</div>
+                    <div
+                      className="font-sans font-medium text-sm"
+                      style={{ color: "var(--foreground)" }}
+                    >
+                      {s.name}
+                    </div>
+                    <div className="font-sans text-xs mt-0.5" style={MUTED}>
+                      {s.duration_min} min
+                    </div>
                   </div>
-                  <div className="font-semibold">{(s.price_cents / 100).toFixed(2)} €</div>
+                  <div
+                    className="font-sans font-medium text-sm ml-4"
+                    style={{ color: "var(--charcoal)" }}
+                  >
+                    {(s.price_cents / 100).toFixed(2)} €
+                  </div>
                 </div>
-              </Card>
+              </SelectableCard>
             ))}
-            {services.length === 0 && (
-              <p className="text-gray-400 text-sm">Aucune prestation disponible.</p>
-            )}
           </div>
         )}
       </div>
 
-      {/* 2. Barber (after service selected) */}
+      {/* 2 — Barber (after service selected) */}
       {selectedService && (
         <div>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold">Coiffeur</h2>
-            {barberCollapsed && selectedBarber && (
-              <button
-                className="text-sm text-gray-500 underline"
-                onClick={() => { setBarberCollapsed(false); setSlots([]); setSelectedSlot(null) }}
-              >
-                Modifier
-              </button>
-            )}
-          </div>
+          <SectionHeading
+            action={
+              barberCollapsed && selectedBarber ? (
+                <ModifyButton
+                  onClick={() => {
+                    setBarberCollapsed(false);
+                    setSlots([]);
+                    setSelectedSlot(null);
+                  }}
+                />
+              ) : undefined
+            }
+          >
+            Coiffeur
+          </SectionHeading>
 
           {barberCollapsed && selectedBarber ? (
-            <div className="bg-gray-50 rounded-lg border px-4 py-3 flex items-center gap-3">
+            <CollapsedRow>
               {selectedBarber.photo_url && (
-                <img src={selectedBarber.photo_url} alt="" className="w-8 h-8 rounded-full object-cover" />
+                <img
+                  src={selectedBarber.photo_url}
+                  alt=""
+                  className="w-8 h-8 rounded-full object-cover flex-shrink-0"
+                />
               )}
-              <span className="font-medium">{selectedBarber.users?.full_name ?? 'Coiffeur'}</span>
-            </div>
+              <span
+                className="font-sans font-medium text-sm"
+                style={{ color: "var(--foreground)" }}
+              >
+                {selectedBarber.users?.full_name ?? "Coiffeur"}
+              </span>
+            </CollapsedRow>
           ) : loadingBarbers ? (
-            <div className="text-gray-400 text-sm">Chargement...</div>
+            <p className="font-sans text-sm" style={MUTED}>
+              Chargement…
+            </p>
           ) : barbers.length === 0 ? (
-            <p className="text-gray-400 text-sm">Aucun coiffeur disponible pour cette prestation.</p>
+            <p className="font-sans text-sm" style={MUTED}>
+              Aucun coiffeur disponible pour cette prestation.
+            </p>
           ) : (
             <div className="grid gap-2">
-              {barbers.map(b => (
-                <Card
+              {barbers.map((b) => (
+                <SelectableCard
                   key={b.id}
-                  className={`p-4 cursor-pointer transition-colors ${selectedBarber?.id === b.id ? 'border-black bg-gray-50' : 'hover:bg-gray-50'}`}
+                  selected={selectedBarber?.id === b.id}
                   onClick={() => selectBarber(b)}
                 >
                   <div className="flex items-center gap-3">
                     {b.photo_url && (
-                      <img src={b.photo_url} alt="" className="w-10 h-10 rounded-full object-cover" />
+                      <img
+                        src={b.photo_url}
+                        alt=""
+                        className="w-10 h-10 rounded-full object-cover flex-shrink-0"
+                      />
                     )}
                     <div>
-                      <div className="font-medium">{b.users?.full_name ?? 'Coiffeur'}</div>
-                      {b.bio && <div className="text-sm text-gray-500">{b.bio}</div>}
+                      <div
+                        className="font-sans font-medium text-sm"
+                        style={{ color: "var(--foreground)" }}
+                      >
+                        {b.users?.full_name ?? "Coiffeur"}
+                      </div>
+                      {b.bio && (
+                        <div className="font-sans text-xs mt-0.5" style={MUTED}>
+                          {b.bio}
+                        </div>
+                      )}
                     </div>
                   </div>
-                </Card>
+                </SelectableCard>
               ))}
             </div>
           )}
         </div>
       )}
 
-      {/* 3. Date + Slot (after barber collapsed = selected) */}
+      {/* 3 — Date + Slot */}
       {barberCollapsed && selectedBarber && selectedService && (
         <div>
-          <h2 className="text-lg font-semibold mb-3">Créneau</h2>
-          <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
-            {days.map(d => (
-              <button
-                key={d.toISOString()}
-                onClick={() => handleDateChange(d)}
-                className={`flex-shrink-0 px-3 py-2 rounded-lg text-sm font-medium border ${
-                  format(d, 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd')
-                    ? 'bg-black text-white border-black'
-                    : 'bg-white border-gray-200 hover:border-gray-400'
-                }`}
-              >
-                <div>{format(d, 'EEE', { locale: fr })}</div>
-                <div>{format(d, 'd MMM', { locale: fr })}</div>
-              </button>
-            ))}
-          </div>
-          {loadingSlots && <div className="text-center py-4 text-gray-400">Chargement...</div>}
-          {!loadingSlots && slots.length === 0 && (
-            <div className="text-center py-4 text-gray-400">Aucun créneau disponible ce jour.</div>
-          )}
-          <div className="grid grid-cols-3 gap-2">
-            {slots.map(s => (
-              <Button
-                key={s.startISO}
-                variant={selectedSlot?.startISO === s.startISO ? 'default' : 'outline'}
-                onClick={() => setSelectedSlot(s)}
-              >
-                {s.start}
-              </Button>
-            ))}
+          <SectionHeading>Créneau</SectionHeading>
+
+          {/* Date strip */}
+          <div className="flex gap-2 overflow-x-auto pb-2 mb-4 -mx-1 px-1">
+            {days.map((d) => {
+              const isSelected =
+                format(d, "yyyy-MM-dd") === format(selectedDate, "yyyy-MM-dd");
+              return (
+                <button
+                  key={d.toISOString()}
+                  onClick={() => handleDateChange(d)}
+                  className="flex-shrink-0 px-3 py-2 rounded-sm text-center transition-colors"
+                  style={{
+                    background: isSelected ? "var(--charcoal)" : "var(--card)",
+                    border: `1px solid ${isSelected ? "var(--charcoal)" : "var(--border)"}`,
+                    color: isSelected
+                      ? "oklch(0.982 0.006 85)"
+                      : "var(--foreground)",
+                    minWidth: "52px",
+                  }}
+                >
+                  <div className="font-sans text-xs uppercase tracking-wide">
+                    {format(d, "EEE", { locale: fr })}
+                  </div>
+                  <div className="font-sans text-sm font-medium mt-0.5">
+                    {format(d, "d", { locale: fr })}
+                  </div>
+                  <div className="font-sans text-xs" style={{ opacity: 0.7 }}>
+                    {format(d, "MMM", { locale: fr })}
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
+          {/* Slots */}
+          {loadingSlots && (
+            <p className="font-sans text-sm text-center py-4" style={MUTED}>
+              Chargement…
+            </p>
+          )}
+          {!loadingSlots && slots.length === 0 && (
+            <p className="font-sans text-sm text-center py-4" style={MUTED}>
+              Aucun créneau disponible ce jour.
+            </p>
+          )}
+          {!loadingSlots && slots.length > 0 && (
+            <div className="grid grid-cols-3 gap-2">
+              {slots.map((s) => {
+                const isSelected = selectedSlot?.startISO === s.startISO;
+                return (
+                  <button
+                    key={s.startISO}
+                    onClick={() => setSelectedSlot(s)}
+                    className="py-2 rounded-sm font-sans text-sm transition-colors"
+                    style={{
+                      background: isSelected ? "var(--gold)" : "var(--card)",
+                      border: `1px solid ${isSelected ? "var(--gold)" : "var(--border)"}`,
+                      color: isSelected
+                        ? "var(--charcoal)"
+                        : "var(--foreground)",
+                      fontWeight: isSelected ? 500 : 400,
+                    }}
+                  >
+                    {s.start}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Confirm summary */}
           {selectedSlot && (
-            <div className="mt-4 pt-4 border-t">
-              <div className="text-sm text-gray-600 mb-3">
-                <strong>{selectedService.name}</strong> avec <strong>{selectedBarber.users?.full_name ?? 'Coiffeur'}</strong>
-                {' · '}{format(selectedDate, 'd MMMM', { locale: fr })} à {selectedSlot.start}
-              </div>
-              <Button onClick={handleConfirm} className="w-full">
+            <div
+              className="mt-6 pt-5"
+              style={{ borderTop: "1px solid var(--border)" }}
+            >
+              <p className="font-sans text-sm mb-4" style={MUTED}>
+                <span style={{ color: "var(--foreground)", fontWeight: 500 }}>
+                  {selectedService.name}
+                </span>{" "}
+                avec{" "}
+                <span style={{ color: "var(--foreground)", fontWeight: 500 }}>
+                  {selectedBarber.users?.full_name ?? "Coiffeur"}
+                </span>
+                {" · "}
+                {format(selectedDate, "d MMMM", { locale: fr })} à{" "}
+                {selectedSlot.start}
+              </p>
+              <button
+                onClick={handleConfirm}
+                className="w-full py-3.5 rounded-sm font-sans text-sm tracking-widest uppercase transition-opacity hover:opacity-90"
+                style={{ background: "var(--gold)", color: "var(--charcoal)" }}
+              >
                 Continuer
-              </Button>
+              </button>
             </div>
           )}
         </div>
       )}
-
     </div>
-  )
+  );
 }

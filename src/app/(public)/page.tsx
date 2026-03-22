@@ -42,13 +42,12 @@ export default async function LandingPage() {
           >
             Réservez votre prochain rendez-vous en quelques clics.
           </p>
-          <Link href="/booking">
-            <button
-              className="font-sans text-sm tracking-widest uppercase px-10 py-3.5 rounded-sm transition-opacity hover:opacity-90"
-              style={{ background: "var(--gold)", color: "var(--charcoal)" }}
-            >
-              Prendre rendez-vous
-            </button>
+          <Link
+            href="/booking"
+            className="inline-block font-sans text-sm tracking-widest uppercase px-10 py-3.5 rounded-sm transition-opacity hover:opacity-90"
+            style={{ background: "var(--gold)", color: "var(--charcoal)" }}
+          >
+            Prendre rendez-vous
           </Link>
         </div>
       </section>

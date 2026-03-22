@@ -1,7 +1,5 @@
 "use client";
 
-import "temporal-polyfill/global";
-import { Temporal } from "temporal-polyfill";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useNextCalendarApp, ScheduleXCalendar } from "@schedule-x/react";
 import { createViewWeek, createViewDay } from "@schedule-x/calendar";
@@ -9,44 +7,44 @@ import "@schedule-x/theme-default/dist/index.css";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
-import {
-  getWeekBookings,
-  cancelBooking,
-  completeBooking,
-  triggerNoShow,
-} from "@/actions/booking";
+import { getWeekBookings } from "@/actions/booking";
 import { createAdminBooking } from "@/actions/admin";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import BookingModal from "@/components/calendar/BookingModal";
+import { currentMondayStr, bookingToEvent } from "@/components/calendar/utils";
+import type { Booking } from "@/components/calendar/types";
 
-type Booking = {
-  id: string;
-  start_at: string;
-  end_at: string;
-  status: string;
-  guest_email: string | null;
-  barber_id: string;
-  users: { full_name: string | null; email: string } | null;
-  barbers: { id: string; users: { full_name: string | null } | null } | null;
-  services: { name: string; price_cents: number } | null;
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  pending: "En attente",
-  confirmed: "Confirmé",
-  completed: "Terminé",
-  no_show: "No-show",
-  no_show_failed: "No-show (échec)",
-};
-
+// Warm palette for per-barber color coding
 const BARBER_PALETTE = [
-  { main: "#3b82f6", container: "#dbeafe", onContainer: "#1e40af" },
-  { main: "#8b5cf6", container: "#ede9fe", onContainer: "#5b21b6" },
-  { main: "#10b981", container: "#d1fae5", onContainer: "#065f46" },
-  { main: "#f59e0b", container: "#fef3c7", onContainer: "#92400e" },
-  { main: "#f43f5e", container: "#ffe4e6", onContainer: "#9f1239" },
-  { main: "#06b6d4", container: "#cffafe", onContainer: "#155e75" },
+  {
+    main: "oklch(0.715 0.098 78)",
+    container: "oklch(0.92 0.04 78)",
+    onContainer: "oklch(0.165 0.005 85)",
+  },
+  {
+    main: "oklch(0.60 0.15 290)",
+    container: "oklch(0.93 0.05 290)",
+    onContainer: "oklch(0.25 0.08 290)",
+  },
+  {
+    main: "oklch(0.55 0.14 160)",
+    container: "oklch(0.93 0.05 160)",
+    onContainer: "oklch(0.25 0.08 160)",
+  },
+  {
+    main: "oklch(0.60 0.14 25)",
+    container: "oklch(0.93 0.05 25)",
+    onContainer: "oklch(0.30 0.09 25)",
+  },
+  {
+    main: "oklch(0.58 0.13 200)",
+    container: "oklch(0.93 0.05 200)",
+    onContainer: "oklch(0.28 0.08 200)",
+  },
+  {
+    main: "oklch(0.57 0.15 330)",
+    container: "oklch(0.93 0.05 330)",
+    onContainer: "oklch(0.28 0.09 330)",
+  },
 ];
 
 interface Service {
@@ -60,45 +58,28 @@ interface Props {
   services?: Service[];
 }
 
-function currentMondayStr(): string {
-  const today = new Date();
-  const dow = today.getDay();
-  const daysToMonday = dow === 0 ? 6 : dow - 1;
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - daysToMonday);
-  return format(monday, "yyyy-MM-dd");
-}
-
-function isoToZDT(isoStr: string): Temporal.ZonedDateTime {
-  return Temporal.Instant.fromEpochMilliseconds(
-    new Date(isoStr).getTime(),
-  ).toZonedDateTimeISO("Europe/Paris");
-}
-
-function clientName(b: Booking) {
-  return b.users?.full_name ?? b.users?.email ?? b.guest_email ?? "Client";
-}
-
-const STATUS_ICON: Record<string, string> = {
-  completed: "✓ ",
-  no_show: "✕ ",
-  no_show_failed: "⚠ ",
+const SELECT_STYLE: React.CSSProperties = {
+  padding: "0.375rem 0.75rem",
+  fontFamily: "var(--font-jost, sans-serif)",
+  fontSize: "0.875rem",
+  background: "var(--card)",
+  border: "1px solid var(--border)",
+  borderRadius: "2px",
+  color: "var(--foreground)",
+  outline: "none",
 };
 
-function bookingToEvent(b: Booking) {
-  const icon = STATUS_ICON[b.status] ?? "";
-  const label = b.services?.name
-    ? `${clientName(b)} — ${b.services.name}`
-    : clientName(b);
-  return {
-    id: b.id,
-    start: isoToZDT(b.start_at),
-    end: isoToZDT(b.end_at),
-    title: icon + label,
-    calendarId: b.barber_id,
-    _booking: b,
-  };
-}
+const INPUT_STYLE: React.CSSProperties = {
+  width: "100%",
+  padding: "0.5rem 0.75rem",
+  fontFamily: "var(--font-jost, sans-serif)",
+  fontSize: "0.875rem",
+  background: "var(--background)",
+  border: "1px solid var(--border)",
+  borderRadius: "2px",
+  color: "var(--foreground)",
+  outline: "none",
+};
 
 export default function PlanningSection({
   barbers = [],
@@ -106,10 +87,9 @@ export default function PlanningSection({
 }: Props) {
   const [filterBarberId, setFilterBarberId] = useState("");
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
-  const [newSlot, setNewSlot] = useState<{
-    date: string;
-    time: string;
-  } | null>(null);
+  const [newSlot, setNewSlot] = useState<{ date: string; time: string } | null>(
+    null,
+  );
   const [newForm, setNewForm] = useState({
     barberId: "",
     serviceId: "",
@@ -120,7 +100,7 @@ export default function PlanningSection({
   const calendarRef = useRef<any>(null);
   const rangeRef = useRef<string>(currentMondayStr());
   const filterRef = useRef(filterBarberId);
-  filterRef.current = filterBarberId; // keep in sync with state on every render
+  filterRef.current = filterBarberId;
 
   const calendarsConfig = Object.fromEntries(
     barbers.map((b, i) => [
@@ -139,7 +119,9 @@ export default function PlanningSection({
       filterRef.current || undefined,
     );
     calendarRef.current.events.set(
-      (data ?? []).map((b) => bookingToEvent(b as unknown as Booking)),
+      (data ?? []).map((b) =>
+        bookingToEvent(b as unknown as Booking, b.barber_id),
+      ),
     );
   }
 
@@ -158,7 +140,7 @@ export default function PlanningSection({
       onEventClick: (event: any) => {
         if (event._booking) setSelectedBooking(event._booking as Booking);
       },
-      onClickDateTime: (dateTime: Temporal.ZonedDateTime) => {
+      onClickDateTime: (dateTime: any) => {
         const date = dateTime.toPlainDate().toString();
         const h = String(dateTime.hour).padStart(2, "0");
         const m = String(Math.floor(dateTime.minute / 15) * 15).padStart(
@@ -217,6 +199,7 @@ export default function PlanningSection({
       } else {
         toast.success("Rendez-vous créé");
         setNewSlot(null);
+        loadBookings();
       }
     });
   }
@@ -224,14 +207,15 @@ export default function PlanningSection({
   return (
     <div>
       {barbers.length > 1 && (
-        <div className="flex flex-wrap items-center gap-3 mb-4">
+        <div className="flex flex-wrap items-center gap-4 mb-4">
           {barbers.map((b, i) => (
             <span
               key={b.id}
-              className="flex items-center gap-1.5 text-xs text-gray-600"
+              className="flex items-center gap-1.5 font-sans text-xs"
+              style={{ color: "var(--muted-foreground)" }}
             >
               <span
-                className="w-2.5 h-2.5 rounded-full"
+                className="w-2 h-2 rounded-full shrink-0"
                 style={{
                   background: BARBER_PALETTE[i % BARBER_PALETTE.length].main,
                 }}
@@ -240,7 +224,8 @@ export default function PlanningSection({
             </span>
           ))}
           <select
-            className="ml-auto rounded-md border border-input px-3 py-1.5 text-sm"
+            className="ml-auto"
+            style={SELECT_STYLE}
             value={filterBarberId}
             onChange={(e) => {
               setFilterBarberId(e.target.value);
@@ -261,150 +246,71 @@ export default function PlanningSection({
       <ScheduleXCalendar calendarApp={calendarApp} />
 
       {selectedBooking && (
-        <div
-          className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4"
-          onClick={() => setSelectedBooking(null)}
-        >
-          <div
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="font-semibold text-lg">
-                  {clientName(selectedBooking)}
-                </div>
-                <div className="text-sm text-gray-400">
-                  {selectedBooking.users?.email ??
-                    selectedBooking.guest_email ??
-                    ""}
-                </div>
-              </div>
-              <button
-                onClick={() => setSelectedBooking(null)}
-                className="text-gray-300 hover:text-gray-500 text-2xl leading-none mt-0.5"
-              >
-                ×
-              </button>
-            </div>
-
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-              <dt className="text-gray-400">Prestation</dt>
-              <dd className="font-medium">
-                {selectedBooking.services?.name ?? "—"}
-              </dd>
-
-              <dt className="text-gray-400">Horaire</dt>
-              <dd className="font-medium">
-                {format(new Date(selectedBooking.start_at), "HH:mm")} –{" "}
-                {format(new Date(selectedBooking.end_at), "HH:mm")}
-                {" · "}
-                {format(new Date(selectedBooking.start_at), "d MMMM", {
-                  locale: fr,
-                })}
-              </dd>
-
-              <dt className="text-gray-400">Coiffeur</dt>
-              <dd className="font-medium">
-                {(selectedBooking.barbers as any)?.users?.full_name ?? "—"}
-              </dd>
-
-              {selectedBooking.services?.price_cents != null && (
-                <>
-                  <dt className="text-gray-400">Prix</dt>
-                  <dd className="font-medium">
-                    {(selectedBooking.services.price_cents / 100).toFixed(2)} €
-                  </dd>
-                </>
-              )}
-
-              <dt className="text-gray-400">Statut</dt>
-              <dd className="font-medium">
-                {STATUS_LABELS[selectedBooking.status] ??
-                  selectedBooking.status}
-              </dd>
-            </dl>
-
-            {selectedBooking.status === "confirmed" && (
-              <div className="flex flex-wrap gap-2 pt-2 border-t">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="text-green-700 border-green-200 hover:border-green-400"
-                  disabled={isPending}
-                  onClick={() =>
-                    handleBookingAction(
-                      () => completeBooking(selectedBooking.id),
-                      "Rendez-vous terminé",
-                    )
-                  }
-                >
-                  Terminé
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="text-orange-700 border-orange-200 hover:border-orange-400"
-                  disabled={isPending}
-                  onClick={() =>
-                    handleBookingAction(
-                      () => triggerNoShow(selectedBooking.id),
-                      "No-show enregistré",
-                    )
-                  }
-                >
-                  No-show
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="text-red-600 border-red-200 hover:border-red-300"
-                  disabled={isPending}
-                  onClick={() =>
-                    handleBookingAction(
-                      () => cancelBooking(selectedBooking.id),
-                      "Rendez-vous annulé",
-                    )
-                  }
-                >
-                  Annuler
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
+        <BookingModal
+          booking={selectedBooking}
+          onClose={() => setSelectedBooking(null)}
+          onAction={handleBookingAction}
+          isPending={isPending}
+          showBarber
+        />
       )}
 
       {newSlot && (
         <div
-          className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: "oklch(0.165 0.005 85 / 0.5)" }}
           onClick={() => setNewSlot(null)}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4"
+            className="w-full max-w-sm"
+            style={{
+              background: "var(--card)",
+              border: "1px solid var(--border)",
+              borderRadius: "2px",
+              padding: "1.5rem",
+            }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold">Nouveau rendez-vous</h3>
+            <div className="flex items-center justify-between mb-1">
+              <p
+                className="font-serif font-light text-xl"
+                style={{ color: "var(--charcoal)" }}
+              >
+                Nouveau rendez-vous
+              </p>
               <button
                 onClick={() => setNewSlot(null)}
-                className="text-gray-300 hover:text-gray-500 text-2xl leading-none"
+                className="transition-opacity hover:opacity-60"
+                style={{
+                  color: "var(--muted-foreground)",
+                  fontSize: "1.25rem",
+                  lineHeight: 1,
+                }}
               >
                 ×
               </button>
             </div>
+            <div className="gold-rule mb-4" />
 
-            <div className="text-sm text-gray-500">
+            <p
+              className="font-sans text-sm mb-4"
+              style={{ color: "var(--muted-foreground)" }}
+            >
               {format(new Date(newSlot.date), "d MMMM yyyy", { locale: fr })} à{" "}
               {newSlot.time}
-            </div>
+            </p>
 
-            <div className="space-y-3">
+            <div className="space-y-3 mb-5">
               {barbers.length > 0 && (
                 <div>
-                  <Label>Coiffeur</Label>
+                  <label
+                    className="block font-sans text-xs tracking-widest uppercase mb-1"
+                    style={{ color: "var(--muted-foreground)" }}
+                  >
+                    Coiffeur
+                  </label>
                   <select
-                    className="w-full rounded-md border border-input px-3 py-2 text-sm"
+                    style={{ ...SELECT_STYLE, width: "100%" }}
                     value={newForm.barberId}
                     onChange={(e) =>
                       setNewForm((f) => ({ ...f, barberId: e.target.value }))
@@ -420,9 +326,14 @@ export default function PlanningSection({
               )}
 
               <div>
-                <Label>Prestation</Label>
+                <label
+                  className="block font-sans text-xs tracking-widest uppercase mb-1"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  Prestation
+                </label>
                 <select
-                  className="w-full rounded-md border border-input px-3 py-2 text-sm"
+                  style={{ ...SELECT_STYLE, width: "100%" }}
                   value={newForm.serviceId}
                   onChange={(e) =>
                     setNewForm((f) => ({ ...f, serviceId: e.target.value }))
@@ -438,32 +349,43 @@ export default function PlanningSection({
               </div>
 
               <div>
-                <Label>Email client</Label>
-                <Input
+                <label
+                  className="block font-sans text-xs tracking-widest uppercase mb-1"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  Email client
+                </label>
+                <input
                   type="email"
                   placeholder="client@example.com"
                   value={newForm.clientEmail}
                   onChange={(e) =>
                     setNewForm((f) => ({ ...f, clientEmail: e.target.value }))
                   }
+                  style={INPUT_STYLE}
                 />
               </div>
             </div>
 
-            <div className="pt-1">
-              <Button
-                className="w-full"
-                disabled={
-                  isPending ||
-                  !newForm.barberId ||
-                  !newForm.serviceId ||
-                  !newForm.clientEmail
-                }
-                onClick={handleCreateBooking}
-              >
-                Créer le rendez-vous
-              </Button>
-            </div>
+            <button
+              className="w-full font-sans text-xs tracking-widest uppercase transition-opacity hover:opacity-90 disabled:opacity-40"
+              disabled={
+                isPending ||
+                !newForm.barberId ||
+                !newForm.serviceId ||
+                !newForm.clientEmail
+              }
+              onClick={handleCreateBooking}
+              style={{
+                padding: "0.75rem",
+                background: "var(--charcoal)",
+                color: "oklch(0.982 0.006 85)",
+                borderRadius: "2px",
+                border: "none",
+              }}
+            >
+              Créer le rendez-vous
+            </button>
           </div>
         </div>
       )}

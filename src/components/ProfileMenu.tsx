@@ -73,7 +73,7 @@ export function ProfileMenu({
           <Link
             href="/account"
             onClick={() => setOpen(false)}
-            className="block px-4 py-2.5 text-sm transition-colors hover:bg-secondary"
+            className="block px-4 py-2.5 font-sans text-sm tracking-wide transition-colors hover:bg-muted"
             style={{ color: "var(--foreground)" }}
           >
             Mon compte
@@ -82,7 +82,7 @@ export function ProfileMenu({
             <Link
               href={dashboardHref}
               onClick={() => setOpen(false)}
-              className="block px-4 py-2.5 text-sm transition-colors hover:bg-secondary"
+              className="block px-4 py-2.5 font-sans text-sm tracking-wide transition-colors hover:bg-muted"
               style={{ color: "var(--foreground)" }}
             >
               Dashboard
@@ -97,8 +97,8 @@ export function ProfileMenu({
           />
           <button
             onClick={handleLogout}
-            className="w-full text-left px-4 py-2.5 text-sm transition-colors hover:bg-secondary"
-            style={{ color: "oklch(0.577 0.245 27.325)" }}
+            className="w-full text-left px-4 py-2.5 font-sans text-sm tracking-wide transition-colors hover:bg-muted"
+            style={{ color: "var(--destructive)" }}
           >
             Déconnexion
           </button>

@@ -1,22 +1,44 @@
-import Link from 'next/link'
-import { requireAuth } from '@/lib/auth/session'
-import { ProfileMenu } from '@/components/ProfileMenu'
+import Link from "next/link";
+import { requireAuth } from "@/lib/auth/session";
+import { ProfileMenu } from "@/components/ProfileMenu";
 
-export default async function ClientLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireAuth()
+export default async function ClientLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  await requireAuth();
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b">
-        <div className="max-w-3xl mx-auto px-4 py-4 flex justify-between items-center">
-          <Link href="/" className="font-bold text-xl">Le Salon</Link>
-          <nav className="flex items-center gap-4">
-            <Link href="/barbers" className="text-gray-600 hover:text-black text-sm">Nos coiffeurs</Link>
-            <Link href="/booking" className="bg-black text-white px-4 py-2 rounded-lg text-sm hover:bg-gray-800">Réserver</Link>
-            <ProfileMenu />
+    <div className="min-h-screen" style={{ background: "var(--background)" }}>
+      <header style={{ background: "var(--charcoal)" }}>
+        <div className="max-w-3xl mx-auto px-6 py-4 flex justify-between items-center">
+          <Link
+            href="/"
+            className="font-serif text-2xl font-light italic tracking-wide"
+            style={{ color: "var(--gold)" }}
+          >
+            Quincy's
+          </Link>
+          <nav className="flex items-center gap-5">
+            <Link
+              href="/barbers"
+              className="text-sm tracking-wide transition-opacity hover:opacity-80"
+              style={{ color: "rgba(255,255,255,0.65)" }}
+            >
+              Nos coiffeurs
+            </Link>
+            <Link
+              href="/booking"
+              className="text-sm font-medium px-4 py-2 rounded-sm tracking-wide transition-opacity hover:opacity-90"
+              style={{ background: "var(--gold)", color: "var(--charcoal)" }}
+            >
+              Réserver
+            </Link>
+            <ProfileMenu theme="dark" />
           </nav>
         </div>
       </header>
-      <main className="max-w-3xl mx-auto px-4 py-8">{children}</main>
+      <main className="max-w-3xl mx-auto px-6 py-10">{children}</main>
     </div>
-  )
+  );
 }

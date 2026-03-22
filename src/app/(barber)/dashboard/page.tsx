@@ -21,8 +21,17 @@ export default async function BarberDashboard() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-6">Mon agenda</h1>
-      <p className="text-sm text-gray-500 mb-4">
+      <h1
+        className="font-serif font-light text-3xl mb-1"
+        style={{ color: "var(--charcoal)" }}
+      >
+        Mon agenda
+      </h1>
+      <div className="gold-rule mb-4" />
+      <p
+        className="font-sans text-sm mb-6"
+        style={{ color: "var(--muted-foreground)" }}
+      >
         Cliquez sur un créneau vide pour gérer vos disponibilités. Cliquez sur
         un rendez-vous pour voir les détails.
       </p>

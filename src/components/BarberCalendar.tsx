@@ -1,24 +1,20 @@
 "use client";
 
-import "temporal-polyfill/global"; // sets globalThis.Temporal for schedule-x
-import { Temporal } from "temporal-polyfill";
 import { useEffect, useRef, useState, useTransition, useMemo } from "react";
 import { useNextCalendarApp, ScheduleXCalendar } from "@schedule-x/react";
 import { createViewWeek, createViewDay } from "@schedule-x/calendar";
 import "@schedule-x/theme-default/dist/index.css";
 import { format } from "date-fns";
-import { fr } from "date-fns/locale";
 import { toast } from "sonner";
-import {
-  getWeekBookings,
-  cancelBooking,
-  completeBooking,
-  triggerNoShow,
-} from "@/actions/booking";
+import { getWeekBookings } from "@/actions/booking";
 import { upsertAvailability, deleteAvailability } from "@/actions/availability";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import BookingModal from "@/components/calendar/BookingModal";
+import {
+  currentMondayStr,
+  localTimeToZDT,
+  bookingToEvent,
+} from "@/components/calendar/utils";
+import type { Booking } from "@/components/calendar/types";
 
 interface Availability {
   id: string;
@@ -27,62 +23,42 @@ interface Availability {
   end_time: string;
 }
 
-type Booking = {
-  id: string;
-  start_at: string;
-  end_at: string;
-  status: string;
-  guest_email: string | null;
-  barber_id: string;
-  users: { full_name: string | null; email: string } | null;
-  barbers: { id: string; users: { full_name: string | null } | null } | null;
-  services: { name: string; price_cents: number } | null;
-};
-
 interface Props {
   barberId: string;
   availabilities: Availability[];
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  pending: "En attente",
-  confirmed: "Confirmé",
-  completed: "Terminé",
-  no_show: "No-show",
-  no_show_failed: "No-show (échec)",
-};
-
 const CALENDARS = {
   confirmed: {
     colorName: "confirmed",
     lightColors: {
-      main: "#3b82f6",
-      container: "#dbeafe",
-      onContainer: "#1e40af",
+      main: "oklch(0.715 0.098 78)",
+      container: "oklch(0.92 0.04 78)",
+      onContainer: "oklch(0.165 0.005 85)",
     },
   },
   completed: {
     colorName: "completed",
     lightColors: {
-      main: "#6b7280",
-      container: "#f3f4f6",
-      onContainer: "#374151",
+      main: "oklch(0.50 0.014 78)",
+      container: "oklch(0.96 0.008 85)",
+      onContainer: "oklch(0.35 0.008 85)",
     },
   },
   no_show: {
     colorName: "no_show",
     lightColors: {
-      main: "#ef4444",
-      container: "#fee2e2",
-      onContainer: "#991b1b",
+      main: "oklch(0.577 0.245 27.325)",
+      container: "oklch(0.95 0.04 25)",
+      onContainer: "oklch(0.45 0.1 25)",
     },
   },
   no_show_failed: {
     colorName: "no_show_failed",
     lightColors: {
-      main: "#ef4444",
-      container: "#fee2e2",
-      onContainer: "#991b1b",
+      main: "oklch(0.577 0.245 27.325)",
+      container: "oklch(0.95 0.04 25)",
+      onContainer: "oklch(0.45 0.1 25)",
     },
   },
 };
@@ -96,39 +72,6 @@ const DAYS_FR = [
   "Vendredi",
   "Samedi",
 ];
-
-function isoToZDT(isoStr: string): Temporal.ZonedDateTime {
-  return Temporal.Instant.fromEpochMilliseconds(
-    new Date(isoStr).getTime(),
-  ).toZonedDateTimeISO("Europe/Paris");
-}
-
-function clientName(b: Booking) {
-  return b.users?.full_name ?? b.users?.email ?? b.guest_email ?? "Client";
-}
-
-const STATUS_ICON: Record<string, string> = {
-  completed: "✓ ",
-  no_show: "✕ ",
-  no_show_failed: "⚠ ",
-};
-
-function bookingToEvent(b: Booking) {
-  const icon = STATUS_ICON[b.status] ?? "";
-  const label = b.services?.name
-    ? `${clientName(b)} — ${b.services.name}`
-    : clientName(b);
-  return {
-    id: b.id,
-    start: isoToZDT(b.start_at),
-    end: isoToZDT(b.end_at),
-    title: icon + label,
-    calendarId: (b.status in CALENDARS
-      ? b.status
-      : "confirmed") as keyof typeof CALENDARS,
-    _booking: b,
-  };
-}
 
 function buildBackgroundEvents(availabilities: Availability[]) {
   if (!availabilities.length) return [];
@@ -145,29 +88,16 @@ function buildBackgroundEvents(availabilities: Availability[]) {
       const date = new Date(monday.getTime() + offset * 24 * 3600 * 1000);
       const dateStr = format(date, "yyyy-MM-dd");
       events.push({
-        start: Temporal.ZonedDateTime.from(
-          `${dateStr}T${a.start_time}[Europe/Paris]`,
-        ),
-        end: Temporal.ZonedDateTime.from(
-          `${dateStr}T${a.end_time}[Europe/Paris]`,
-        ),
+        start: localTimeToZDT(dateStr, a.start_time),
+        end: localTimeToZDT(dateStr, a.end_time),
         style: {
-          background: "rgba(34,197,94,0.12)",
-          borderLeft: "3px solid rgba(34,197,94,0.5)",
+          background: "oklch(0.715 0.098 78 / 0.1)",
+          borderLeft: "3px solid oklch(0.715 0.098 78 / 0.5)",
         },
       });
     }
   }
   return events;
-}
-
-function currentMondayStr(): string {
-  const today = new Date();
-  const dow = today.getDay(); // 0=Sun
-  const daysToMonday = dow === 0 ? 6 : dow - 1;
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - daysToMonday);
-  return format(monday, "yyyy-MM-dd");
 }
 
 function BarberCalendarInner({
@@ -204,7 +134,12 @@ function BarberCalendarInner({
     if (!calendarRef.current) return;
     const data = await getWeekBookings(rangeRef.current, barberId);
     calendarRef.current.events.set(
-      (data ?? []).map((b) => bookingToEvent(b as unknown as Booking)),
+      (data ?? []).map((b) =>
+        bookingToEvent(
+          b as unknown as Booking,
+          b.status in CALENDARS ? b.status : "confirmed",
+        ),
+      ),
     );
   }
 
@@ -224,7 +159,7 @@ function BarberCalendarInner({
       onEventClick: (event: any) => {
         if (event._booking) setSelectedBooking(event._booking as Booking);
       },
-      onClickDateTime: (dateTime: Temporal.ZonedDateTime) => {
+      onClickDateTime: (dateTime: any) => {
         const jsDow = dateTime.dayOfWeek === 7 ? 0 : dateTime.dayOfWeek;
         const existing = availRef.current.find((a) => a.day_of_week === jsDow);
         setAvailDialog({ dayOfWeek: jsDow, existing });
@@ -298,178 +233,123 @@ function BarberCalendarInner({
     });
   }
 
+  const INPUT_STYLE: React.CSSProperties = {
+    width: "100%",
+    padding: "0.5rem 0.75rem",
+    fontFamily: "var(--font-jost, sans-serif)",
+    fontSize: "0.875rem",
+    background: "var(--background)",
+    border: "1px solid var(--border)",
+    borderRadius: "2px",
+    color: "var(--foreground)",
+    outline: "none",
+  };
+
   return (
     <>
       <ScheduleXCalendar calendarApp={calendarApp} />
 
       {selectedBooking && (
-        <div
-          className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4"
-          onClick={() => setSelectedBooking(null)}
-        >
-          <div
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="font-semibold text-lg">
-                  {clientName(selectedBooking)}
-                </div>
-                <div className="text-sm text-gray-400">
-                  {selectedBooking.users?.email ??
-                    selectedBooking.guest_email ??
-                    ""}
-                </div>
-              </div>
-              <button
-                onClick={() => setSelectedBooking(null)}
-                className="text-gray-300 hover:text-gray-500 text-2xl leading-none mt-0.5"
-              >
-                ×
-              </button>
-            </div>
-
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-              <dt className="text-gray-400">Prestation</dt>
-              <dd className="font-medium">
-                {selectedBooking.services?.name ?? "—"}
-              </dd>
-              <dt className="text-gray-400">Horaire</dt>
-              <dd className="font-medium">
-                {format(new Date(selectedBooking.start_at), "HH:mm")} –{" "}
-                {format(new Date(selectedBooking.end_at), "HH:mm")}
-                {" · "}
-                {format(new Date(selectedBooking.start_at), "d MMMM", {
-                  locale: fr,
-                })}
-              </dd>
-              {selectedBooking.services?.price_cents != null && (
-                <>
-                  <dt className="text-gray-400">Prix</dt>
-                  <dd className="font-medium">
-                    {(selectedBooking.services.price_cents / 100).toFixed(2)} €
-                  </dd>
-                </>
-              )}
-              <dt className="text-gray-400">Statut</dt>
-              <dd className="font-medium">
-                {STATUS_LABELS[selectedBooking.status] ??
-                  selectedBooking.status}
-              </dd>
-            </dl>
-
-            {selectedBooking.status === "confirmed" && (
-              <div className="flex flex-wrap gap-2 pt-2 border-t">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="text-green-700 border-green-200 hover:border-green-400"
-                  disabled={isPending}
-                  onClick={() =>
-                    handleBookingAction(
-                      () => completeBooking(selectedBooking.id),
-                      "Rendez-vous terminé",
-                    )
-                  }
-                >
-                  Terminé
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="text-orange-700 border-orange-200 hover:border-orange-400"
-                  disabled={isPending}
-                  onClick={() =>
-                    handleBookingAction(
-                      () => triggerNoShow(selectedBooking.id),
-                      "No-show enregistré",
-                    )
-                  }
-                >
-                  No-show
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="text-red-600 border-red-200 hover:border-red-300"
-                  disabled={isPending}
-                  onClick={() =>
-                    handleBookingAction(
-                      () => cancelBooking(selectedBooking.id),
-                      "Rendez-vous annulé",
-                    )
-                  }
-                >
-                  Annuler
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
+        <BookingModal
+          booking={selectedBooking}
+          onClose={() => setSelectedBooking(null)}
+          onAction={handleBookingAction}
+          isPending={isPending}
+        />
       )}
 
       {availDialog && (
         <div
-          className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: "oklch(0.165 0.005 85 / 0.5)" }}
           onClick={() => setAvailDialog(null)}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-xs p-5 space-y-4"
+            className="w-full max-w-xs"
+            style={{
+              background: "var(--card)",
+              border: "1px solid var(--border)",
+              borderRadius: "2px",
+              padding: "1.5rem",
+            }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold">
+            <div className="flex items-center justify-between mb-1">
+              <p
+                className="font-serif font-light text-xl"
+                style={{ color: "var(--charcoal)" }}
+              >
                 {availDialog.existing ? "Modifier" : "Ajouter"} —{" "}
                 {DAYS_FR[availDialog.dayOfWeek]}
-              </h3>
+              </p>
               <button
                 onClick={() => setAvailDialog(null)}
-                className="text-gray-300 hover:text-gray-500 text-2xl leading-none"
+                className="transition-opacity hover:opacity-60"
+                style={{
+                  color: "var(--muted-foreground)",
+                  fontSize: "1.25rem",
+                  lineHeight: 1,
+                }}
               >
                 ×
               </button>
             </div>
-            <div className="space-y-3">
-              <div>
-                <Label>De</Label>
-                <Input
-                  type="time"
-                  value={availForm.start}
-                  onChange={(e) =>
-                    setAvailForm((f) => ({ ...f, start: e.target.value }))
-                  }
-                />
-              </div>
-              <div>
-                <Label>À</Label>
-                <Input
-                  type="time"
-                  value={availForm.end}
-                  onChange={(e) =>
-                    setAvailForm((f) => ({ ...f, end: e.target.value }))
-                  }
-                />
-              </div>
+            <div className="gold-rule mb-5" />
+
+            <div className="space-y-3 mb-5">
+              {[
+                { label: "De", key: "start" as const, value: availForm.start },
+                { label: "À", key: "end" as const, value: availForm.end },
+              ].map(({ label, key, value }) => (
+                <div key={key}>
+                  <label
+                    className="block font-sans text-xs tracking-widest uppercase mb-1"
+                    style={{ color: "var(--muted-foreground)" }}
+                  >
+                    {label}
+                  </label>
+                  <input
+                    type="time"
+                    value={value}
+                    onChange={(e) =>
+                      setAvailForm((f) => ({ ...f, [key]: e.target.value }))
+                    }
+                    style={INPUT_STYLE}
+                  />
+                </div>
+              ))}
             </div>
-            <div className="flex gap-2 pt-1">
-              <Button
-                size="sm"
-                className="flex-1"
+
+            <div className="flex gap-2">
+              <button
+                className="flex-1 font-sans text-xs tracking-widest uppercase transition-opacity hover:opacity-90 disabled:opacity-40"
                 onClick={handleAvailSave}
                 disabled={isPending}
+                style={{
+                  padding: "0.625rem",
+                  background: "var(--charcoal)",
+                  color: "oklch(0.982 0.006 85)",
+                  borderRadius: "2px",
+                  border: "none",
+                }}
               >
                 {availDialog.existing ? "Enregistrer" : "Ajouter"}
-              </Button>
+              </button>
               {availDialog.existing && (
-                <Button
-                  size="sm"
-                  variant="destructive"
+                <button
+                  className="font-sans text-xs tracking-widest uppercase transition-opacity hover:opacity-80 disabled:opacity-40"
                   onClick={handleAvailDelete}
                   disabled={isPending}
+                  style={{
+                    padding: "0.625rem 0.875rem",
+                    background: "oklch(0.95 0.04 25)",
+                    border: "1px solid oklch(0.577 0.245 27.325)",
+                    borderRadius: "2px",
+                    color: "oklch(0.577 0.245 27.325)",
+                  }}
                 >
                   Supprimer
-                </Button>
+                </button>
               )}
             </div>
           </div>

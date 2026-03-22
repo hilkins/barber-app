@@ -1,70 +1,100 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import SelectionStep from '@/app/(public)/booking/_components/SelectionStep'
-import AuthStep from '@/app/(public)/booking/_components/AuthStep'
-import PaymentStep from '@/app/(public)/booking/_components/PaymentStep'
-import ConfirmationStep from '@/app/(public)/booking/_components/ConfirmationStep'
+import { useState } from "react";
+import SelectionStep from "@/app/(public)/booking/_components/SelectionStep";
+import AuthStep from "@/app/(public)/booking/_components/AuthStep";
+import PaymentStep from "@/app/(public)/booking/_components/PaymentStep";
+import ConfirmationStep from "@/app/(public)/booking/_components/ConfirmationStep";
 
 export interface BookingState {
-  salonId: string
-  barberId?: string
-  barberName?: string
-  serviceId?: string
-  serviceName?: string
-  serviceDurationMin?: number
-  servicePriceCents?: number
-  startAt?: string
-  slotDisplay?: string
-  guestEmail?: string
-  bookingId?: string
-  sumupCheckoutId?: string
+  salonId: string;
+  barberId?: string;
+  barberName?: string;
+  serviceId?: string;
+  serviceName?: string;
+  serviceDurationMin?: number;
+  servicePriceCents?: number;
+  startAt?: string;
+  slotDisplay?: string;
+  guestEmail?: string;
+  bookingId?: string;
+  sumupCheckoutId?: string;
 }
 
-interface Props { salonId: string }
+interface Props {
+  salonId: string;
+}
 
-const STEP_LABELS = ['Sélection', 'Identification', 'Confirmation']
+const STEP_LABELS = ["Sélection", "Identification", "Paiement"];
 
 export default function BookingTunnel({ salonId }: Props) {
-  const [step, setStep] = useState(1)
-  const [state, setState] = useState<BookingState>({ salonId })
+  const [step, setStep] = useState(1);
+  const [state, setState] = useState<BookingState>({ salonId });
 
-  const update = (patch: Partial<BookingState>) => setState(s => ({ ...s, ...patch }))
-  const next = () => setStep(s => s + 1)
+  const update = (patch: Partial<BookingState>) =>
+    setState((s) => ({ ...s, ...patch }));
+  const next = () => setStep((s) => s + 1);
 
-  const progressStep = state.bookingId ? 3 : step
+  const progressStep = state.bookingId ? STEP_LABELS.length + 1 : step;
 
   return (
-    <div>
-      {/* Progress bar */}
-      <div className="flex gap-1 mb-6">
-        {STEP_LABELS.map((_, i) => (
-          <div
-            key={i}
-            className={`h-1 flex-1 rounded-full ${i < progressStep ? 'bg-black' : 'bg-gray-200'}`}
-          />
-        ))}
+    <div
+      className="rounded-sm p-8"
+      style={{ background: "var(--card)", border: "1px solid var(--border)" }}
+    >
+      {/* Progress */}
+      <div className="mb-8">
+        <div className="flex gap-1.5 mb-2">
+          {STEP_LABELS.map((_, i) => (
+            <div
+              key={i}
+              className="h-0.5 flex-1 rounded-full transition-colors"
+              style={{
+                background:
+                  i < progressStep - 1 || state.bookingId
+                    ? "var(--gold)"
+                    : "var(--border)",
+              }}
+            />
+          ))}
+        </div>
+        {!state.bookingId && (
+          <p
+            className="font-sans text-xs tracking-widest uppercase"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            {STEP_LABELS[step - 1]}
+          </p>
+        )}
       </div>
 
       {/* Steps */}
       {!state.bookingId && step === 1 && (
         <SelectionStep
           salonId={salonId}
-          onSelect={(sel) => { update(sel); next() }}
+          onSelect={(sel) => {
+            update(sel);
+            next();
+          }}
         />
       )}
       {!state.bookingId && step === 2 && (
-        <AuthStep onContinue={(email) => { update({ guestEmail: email }); next() }} />
+        <AuthStep
+          onContinue={(email) => {
+            update({ guestEmail: email });
+            next();
+          }}
+        />
       )}
       {!state.bookingId && step === 3 && (
         <PaymentStep
           state={state}
-          onComplete={(bookingId, checkoutId) => update({ bookingId, sumupCheckoutId: checkoutId })}
+          onComplete={(bookingId, checkoutId) =>
+            update({ bookingId, sumupCheckoutId: checkoutId })
+          }
         />
       )}
-      {state.bookingId && (
-        <ConfirmationStep state={state} />
-      )}
+      {state.bookingId && <ConfirmationStep state={state} />}
     </div>
-  )
+  );
 }
