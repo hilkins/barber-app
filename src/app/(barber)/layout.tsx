@@ -18,13 +18,6 @@ export default async function BarberLayout({
         >
           Agenda
         </Link>
-        <Link
-          href="/availability"
-          className="font-sans text-xs tracking-widest uppercase transition-opacity hover:opacity-80"
-          style={{ color: "rgba(255,255,255,0.5)" }}
-        >
-          Disponibilités
-        </Link>
       </SiteHeader>
       <main className="p-6">{children}</main>
     </div>

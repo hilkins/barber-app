@@ -8,10 +8,10 @@ export default async function ClientLayout({
 }: {
   children: React.ReactNode;
 }) {
-  await requireAuth();
+  const user = await requireAuth();
   return (
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
-      <SiteHeader logoSize="text-2xl" maxWidth="max-w-3xl">
+      <SiteHeader logoSize="text-2xl" maxWidth="max-w-5xl">
         <Link
           href="/barbers"
           className="text-sm tracking-wide transition-opacity hover:opacity-80"
@@ -26,7 +26,16 @@ export default async function ClientLayout({
         >
           Réserver
         </Link>
-        <ProfileMenu theme="dark" />
+        <ProfileMenu
+          dashboardHref={
+            user.roles.includes("owner")
+              ? "/admin"
+              : user.roles.includes("barber")
+                ? "/dashboard"
+                : undefined
+          }
+          theme="dark"
+        />
       </SiteHeader>
       <main className="max-w-3xl mx-auto px-6 py-10">{children}</main>
     </div>
