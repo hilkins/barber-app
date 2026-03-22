@@ -28,11 +28,9 @@ export default async function ClientLayout({
         </Link>
         <ProfileMenu
           dashboardHref={
-            user.roles.includes("owner")
+            user.roles.includes("owner") || user.roles.includes("barber")
               ? "/admin"
-              : user.roles.includes("barber")
-                ? "/dashboard"
-                : undefined
+              : undefined
           }
           theme="dark"
         />
