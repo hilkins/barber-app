@@ -23,7 +23,7 @@ export default function ConfirmationStep({ state }: { state: BookingState }) {
           <span className="font-medium">{state.slotDisplay}</span>
         </div>
       </div>
-      <Link href="/history">
+      <Link href="/account?tab=reservations">
         <Button variant="outline" className="w-full">Voir mes réservations</Button>
       </Link>
     </div>

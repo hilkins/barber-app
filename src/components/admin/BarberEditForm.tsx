@@ -3,7 +3,7 @@
 import { useTransition, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { upsertBarber, deleteBarber } from '@/actions/admin'
+import { upsertBarber, deleteBarber, setBarberServices } from '@/actions/admin'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 
@@ -14,29 +14,34 @@ type Props = {
     is_active: boolean
     user_id: string
     salon_id: string
-    users: {
-      full_name: string | null
-      email: string
-    } | null
+    users: { full_name: string | null; email: string } | null
   }
+  allServices: { id: string; name: string }[]
+  assignedServiceIds: string[]
 }
 
-export default function BarberEditForm({ barber }: Props) {
+export default function BarberEditForm({ barber, allServices, assignedServiceIds }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [bio, setBio] = useState(barber.bio ?? '')
   const [isActive, setIsActive] = useState(barber.is_active)
+  const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set(assignedServiceIds))
+
+  function toggleService(id: string) {
+    setSelectedServices(prev => {
+      const next = new Set(prev)
+      next.has(id) ? next.delete(id) : next.add(id)
+      return next
+    })
+  }
 
   function handleSave() {
     startTransition(async () => {
-      const result = await upsertBarber({
-        id: barber.id,
-        userId: barber.user_id,
-        salonId: barber.salon_id,
-        bio: bio.trim() || undefined,
-        isActive,
-      })
-      if (result.success) {
+      const [profileResult, servicesResult] = await Promise.all([
+        upsertBarber({ id: barber.id, userId: barber.user_id, salonId: barber.salon_id, bio: bio.trim() || undefined, isActive }),
+        setBarberServices(barber.id, Array.from(selectedServices)),
+      ])
+      if (profileResult.success && servicesResult.success) {
         toast.success('Coiffeur mis à jour.')
       } else {
         toast.error('Erreur lors de la mise à jour.')
@@ -50,7 +55,7 @@ export default function BarberEditForm({ barber }: Props) {
       const result = await deleteBarber(barber.id)
       if (result.success) {
         toast.success('Coiffeur supprimé.')
-        router.push('/admin/barbers')
+        router.push('/admin')
       } else {
         toast.error('Erreur lors de la suppression.')
       }
@@ -89,15 +94,31 @@ export default function BarberEditForm({ barber }: Props) {
         <Label htmlFor="isActive">Actif</Label>
       </div>
 
+      {allServices.length > 0 && (
+        <div className="space-y-2">
+          <Label>Prestations proposées</Label>
+          <div className="space-y-1">
+            {allServices.map(s => (
+              <label key={s.id} className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={selectedServices.has(s.id)}
+                  onChange={() => toggleService(s.id)}
+                  disabled={isPending}
+                  className="h-4 w-4 rounded border-gray-300"
+                />
+                <span className="text-sm">{s.name}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="flex items-center gap-3 pt-2">
         <Button onClick={handleSave} disabled={isPending}>
           {isPending ? 'En cours…' : 'Enregistrer'}
         </Button>
-        <Button
-          variant="destructive"
-          onClick={handleDelete}
-          disabled={isPending}
-        >
+        <Button variant="destructive" onClick={handleDelete} disabled={isPending}>
           Supprimer le coiffeur
         </Button>
       </div>
