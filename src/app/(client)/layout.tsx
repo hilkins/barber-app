@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireAuth } from "@/lib/auth/session";
 import { ProfileMenu } from "@/components/ProfileMenu";
+import SiteHeader from "@/components/SiteHeader";
 
 export default async function ClientLayout({
   children,
@@ -10,34 +11,23 @@ export default async function ClientLayout({
   await requireAuth();
   return (
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
-      <header style={{ background: "var(--charcoal)" }}>
-        <div className="max-w-3xl mx-auto px-6 py-4 flex justify-between items-center">
-          <Link
-            href="/"
-            className="font-serif text-2xl font-light italic tracking-wide"
-            style={{ color: "var(--gold)" }}
-          >
-            Quincy's
-          </Link>
-          <nav className="flex items-center gap-5">
-            <Link
-              href="/barbers"
-              className="text-sm tracking-wide transition-opacity hover:opacity-80"
-              style={{ color: "rgba(255,255,255,0.65)" }}
-            >
-              Nos coiffeurs
-            </Link>
-            <Link
-              href="/booking"
-              className="text-sm font-medium px-4 py-2 rounded-sm tracking-wide transition-opacity hover:opacity-90"
-              style={{ background: "var(--gold)", color: "var(--charcoal)" }}
-            >
-              Réserver
-            </Link>
-            <ProfileMenu theme="dark" />
-          </nav>
-        </div>
-      </header>
+      <SiteHeader logoSize="text-2xl" maxWidth="max-w-3xl">
+        <Link
+          href="/barbers"
+          className="text-sm tracking-wide transition-opacity hover:opacity-80"
+          style={{ color: "rgba(255,255,255,0.65)" }}
+        >
+          Nos coiffeurs
+        </Link>
+        <Link
+          href="/booking"
+          className="text-sm font-medium px-4 py-2 rounded-sm tracking-wide transition-opacity hover:opacity-90"
+          style={{ background: "var(--gold)", color: "var(--charcoal)" }}
+        >
+          Réserver
+        </Link>
+        <ProfileMenu theme="dark" />
+      </SiteHeader>
       <main className="max-w-3xl mx-auto px-6 py-10">{children}</main>
     </div>
   );
