@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import BarbersSection from "./BarbersSection";
 import ServicesSection from "./ServicesSection";
 import LoyaltyRewardsSection from "./LoyaltyRewardsSection";
@@ -12,6 +15,13 @@ type Props = {
   salon: any;
 };
 
+const TABS = [
+  { id: "coiffeurs", label: "Coiffeurs" },
+  { id: "prestations", label: "Prestations" },
+  { id: "fidelite", label: "Fidélité" },
+  { id: "parametres", label: "Paramètres" },
+];
+
 export default function ConfigurationSection({
   salonId,
   barbers,
@@ -20,16 +30,48 @@ export default function ConfigurationSection({
   rewards,
   salon,
 }: Props) {
+  const [active, setActive] = useState("coiffeurs");
+
   return (
-    <div className="space-y-16">
-      <BarbersSection
-        salonId={salonId}
-        barbers={barbers}
-        nonBarberUsers={nonBarberUsers}
-      />
-      <ServicesSection salonId={salonId} services={services} />
-      <LoyaltyRewardsSection salonId={salonId} rewards={rewards} />
-      <SettingsSection salon={salon} />
+    <div>
+      {/* Sub-tabs */}
+      <div
+        className="flex gap-6 mb-8 pb-3"
+        style={{ borderBottom: "1px solid var(--border)" }}
+      >
+        {TABS.map(({ id, label }) => (
+          <button
+            key={id}
+            onClick={() => setActive(id)}
+            className="font-sans text-xs tracking-widest uppercase pb-0.5 transition-colors"
+            style={{
+              color:
+                active === id ? "var(--charcoal)" : "var(--muted-foreground)",
+              borderBottom:
+                active === id
+                  ? "1.5px solid var(--gold)"
+                  : "1.5px solid transparent",
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {active === "coiffeurs" && (
+        <BarbersSection
+          salonId={salonId}
+          barbers={barbers}
+          nonBarberUsers={nonBarberUsers}
+        />
+      )}
+      {active === "prestations" && (
+        <ServicesSection salonId={salonId} services={services} />
+      )}
+      {active === "fidelite" && (
+        <LoyaltyRewardsSection salonId={salonId} rewards={rewards} />
+      )}
+      {active === "parametres" && <SettingsSection salon={salon} />}
     </div>
   );
 }

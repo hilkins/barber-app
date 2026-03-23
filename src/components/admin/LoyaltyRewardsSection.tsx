@@ -174,7 +174,7 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
   }
 
   return (
-    <div className="max-w-2xl">
+    <div>
       <div className="flex justify-between items-start mb-2">
         <h1
           className="font-serif font-light text-3xl"

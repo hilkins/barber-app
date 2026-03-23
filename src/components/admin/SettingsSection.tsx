@@ -57,7 +57,7 @@ export default function SettingsSection({ salon }: Props) {
   }
 
   return (
-    <div className="max-w-2xl">
+    <div>
       <h1
         className="font-serif font-light text-3xl mb-2"
         style={{ color: "var(--charcoal)" }}
