@@ -179,6 +179,17 @@
   --sx-border-radius: 2px;
 }
 
+/* Service name on its own line inside event blocks */
+.sx__time-grid-event-title {
+  white-space: pre-line !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  font-weight: normal;
+}
+.sx__time-grid-event-title::first-line {
+  font-weight: 600;
+}
+
 /* Grain texture overlay — add to position:relative containers */
 .grain-overlay {
   position: relative;

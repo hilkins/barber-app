@@ -46,14 +46,15 @@ export function localTimeToZDT(
 
 export function bookingToEvent(b: Booking, calendarId: string) {
   const icon = STATUS_ICON[b.status] ?? "";
-  const label = b.services?.name
-    ? `${clientName(b)} — ${b.services.name}`
-    : clientName(b);
+  const name = clientName(b);
+  const title = b.services?.name
+    ? `${icon}${name}\n${b.services.name}`
+    : `${icon}${name}`;
   return {
     id: b.id,
     start: isoToZDT(b.start_at),
     end: isoToZDT(b.end_at),
-    title: icon + label,
+    title,
     calendarId,
     _booking: b,
   };

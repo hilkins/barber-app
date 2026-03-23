@@ -148,6 +148,7 @@ function BarberCalendarInner({
     locale: "fr-FR",
     firstDayOfWeek: 1,
     weekOptions: { nDays: 6 },
+    timezone: "Europe/Paris",
     backgroundEvents: backgroundEvents as any,
     calendars: CALENDARS,
     dayBoundaries: { start: "09:00", end: "20:00" },

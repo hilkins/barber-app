@@ -130,6 +130,7 @@ export default function PlanningSection({
     locale: "fr-FR",
     firstDayOfWeek: 1,
     weekOptions: { nDays: 6 },
+    timezone: "Europe/Paris",
     calendars: calendarsConfig,
     dayBoundaries: { start: "09:00", end: "20:00" },
     callbacks: {
