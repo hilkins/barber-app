@@ -4,7 +4,7 @@
  *
  * Creates:
  *  - The salon (Quincy's Barbershop)
- *  - 3 barbers: Quincy (owner), Radji, Roms
+ *  - 3 barbers: Quincy (owner), Radgi, Roms
  *  - 4 services
  *  - 10 fake clients (fr locale)
  *  - ~20 bookings spread across the current month
@@ -30,27 +30,6 @@ const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
 });
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function monthDay(offset: number, time: string): string {
-  const d = new Date();
-  d.setDate(1);
-  d.setDate(d.getDate() + offset);
-  const [h, m] = time.split(":").map(Number);
-  d.setHours(h, m, 0, 0);
-  return d.toISOString();
-}
-
-function addMinutes(iso: string, minutes: number): string {
-  return new Date(new Date(iso).getTime() + minutes * 60_000).toISOString();
-}
-
-function isPast(offset: number): boolean {
-  const d = new Date();
-  d.setDate(1);
-  d.setDate(d.getDate() + offset);
-  d.setHours(23, 59, 59, 999);
-  return d < new Date();
-}
 
 async function createUser(
   email: string,
@@ -88,7 +67,7 @@ async function seed() {
 
   // ── Staff ──────────────────────────────────────────────────────────────────
   const quincyUser = await createUser("quincy@salon.local", "Quincy");
-  const radjiUser = await createUser("radji@salon.local", "Radji");
+  const radgiUser = await createUser("radgi@salon.local", "Radgi");
   const romsUser = await createUser("roms@salon.local", "Roms");
 
   await admin.from("users").insert([
@@ -101,9 +80,9 @@ async function seed() {
       sms_opt_in: true,
     },
     {
-      id: radjiUser.id,
-      email: "radji@salon.local",
-      full_name: "Radji",
+      id: radgiUser.id,
+      email: "radgi@salon.local",
+      full_name: "Radgi",
       phone: "+33 6 55 66 77 88",
       roles: ["barber"],
       sms_opt_in: false,
@@ -133,7 +112,7 @@ async function seed() {
         is_active: true,
       },
       {
-        user_id: radjiUser.id,
+        user_id: radgiUser.id,
         salon_id: salon.id,
         bio: "Spécialiste en coupes afro et textures. Maître dans les designs sur mesure.",
         is_active: true,
@@ -147,8 +126,8 @@ async function seed() {
     ])
     .select();
 
-  const [quincy, radji, roms] = barbers!;
-  console.log(`  barbers: Quincy, Radji, Roms`);
+  const [quincy, radgi, roms] = barbers!;
+  console.log(`  barbers: Quincy, Radgi, Roms`);
 
   // ── Services ───────────────────────────────────────────────────────────────
   function svc(
@@ -233,7 +212,7 @@ async function seed() {
   const svcCurly = byName["Curly"];
   const svcColCheveux = byName["Coloration - Cheveux"];
 
-  // All barbers offer the core services; Radji specialises in Curly/Locks
+  // All barbers offer the core services; Radgi specialises in Curly/Locks
   const allCoreServices = [
     svcCoupeAdulte,
     svcTailleBarbe,
@@ -249,114 +228,40 @@ async function seed() {
     // Quincy — all core + coloration
     ...allCoreServices.map((s) => ({ barber_id: quincy.id, service_id: s.id })),
     { barber_id: quincy.id, service_id: svcColCheveux.id },
-    // Radji — all core + curly
-    ...allCoreServices.map((s) => ({ barber_id: radji.id, service_id: s.id })),
-    { barber_id: radji.id, service_id: svcCurly.id },
+    // Radgi — all core + curly
+    ...allCoreServices.map((s) => ({ barber_id: radgi.id, service_id: s.id })),
+    { barber_id: radgi.id, service_id: svcCurly.id },
     // Roms — all core
     ...allCoreServices.map((s) => ({ barber_id: roms.id, service_id: s.id })),
   ]);
 
   // ── Availabilities ─────────────────────────────────────────────────────────
+  // Salon hours: Mon–Thu 09:00–18:00 · Fri–Sat 09:00–20:00 · Sun closed
+  // Radgi off on Monday. Roms off on Saturday.
+  function avail(barber_id: string, day_of_week: number, end_time: string) {
+    return { barber_id, day_of_week, start_time: "09:00", end_time };
+  }
+
   await admin.from("availabilities").insert([
     // Quincy: Mon–Sat
-    {
-      barber_id: quincy.id,
-      day_of_week: 1,
-      start_time: "09:00",
-      end_time: "19:00",
-    },
-    {
-      barber_id: quincy.id,
-      day_of_week: 2,
-      start_time: "09:00",
-      end_time: "19:00",
-    },
-    {
-      barber_id: quincy.id,
-      day_of_week: 3,
-      start_time: "09:00",
-      end_time: "19:00",
-    },
-    {
-      barber_id: quincy.id,
-      day_of_week: 4,
-      start_time: "09:00",
-      end_time: "19:00",
-    },
-    {
-      barber_id: quincy.id,
-      day_of_week: 5,
-      start_time: "09:00",
-      end_time: "19:00",
-    },
-    {
-      barber_id: quincy.id,
-      day_of_week: 6,
-      start_time: "10:00",
-      end_time: "18:00",
-    },
-    // Radji: Tue–Sat
-    {
-      barber_id: radji.id,
-      day_of_week: 2,
-      start_time: "10:00",
-      end_time: "20:00",
-    },
-    {
-      barber_id: radji.id,
-      day_of_week: 3,
-      start_time: "10:00",
-      end_time: "20:00",
-    },
-    {
-      barber_id: radji.id,
-      day_of_week: 4,
-      start_time: "10:00",
-      end_time: "20:00",
-    },
-    {
-      barber_id: radji.id,
-      day_of_week: 5,
-      start_time: "10:00",
-      end_time: "20:00",
-    },
-    {
-      barber_id: radji.id,
-      day_of_week: 6,
-      start_time: "10:00",
-      end_time: "18:00",
-    },
+    avail(quincy.id, 1, "18:00"),
+    avail(quincy.id, 2, "18:00"),
+    avail(quincy.id, 3, "18:00"),
+    avail(quincy.id, 4, "18:00"),
+    avail(quincy.id, 5, "20:00"),
+    avail(quincy.id, 6, "20:00"),
+    // Radgi: Tue–Sat
+    avail(radgi.id, 2, "18:00"),
+    avail(radgi.id, 3, "18:00"),
+    avail(radgi.id, 4, "18:00"),
+    avail(radgi.id, 5, "20:00"),
+    avail(radgi.id, 6, "20:00"),
     // Roms: Mon–Fri
-    {
-      barber_id: roms.id,
-      day_of_week: 1,
-      start_time: "09:00",
-      end_time: "18:00",
-    },
-    {
-      barber_id: roms.id,
-      day_of_week: 2,
-      start_time: "09:00",
-      end_time: "18:00",
-    },
-    {
-      barber_id: roms.id,
-      day_of_week: 3,
-      start_time: "09:00",
-      end_time: "18:00",
-    },
-    {
-      barber_id: roms.id,
-      day_of_week: 4,
-      start_time: "09:00",
-      end_time: "18:00",
-    },
-    {
-      barber_id: roms.id,
-      day_of_week: 5,
-      start_time: "09:00",
-      end_time: "18:00",
-    },
+    avail(roms.id, 1, "18:00"),
+    avail(roms.id, 2, "18:00"),
+    avail(roms.id, 3, "18:00"),
+    avail(roms.id, 4, "18:00"),
+    avail(roms.id, 5, "20:00"),
   ]);
 
   // ── Loyalty rewards ────────────────────────────────────────────────────────
@@ -375,10 +280,10 @@ async function seed() {
     },
   ]);
 
-  // ── Clients (10) ───────────────────────────────────────────────────────────
+  // ── Clients (20) ───────────────────────────────────────────────────────────
   faker.seed(42); // reproducible names
 
-  const clientData = Array.from({ length: 10 }, () => ({
+  const clientData = Array.from({ length: 20 }, () => ({
     fullName: faker.person.fullName(),
     email: faker.internet.email().toLowerCase(),
     phone: faker.phone.number({ style: "national" }),
@@ -401,76 +306,157 @@ async function seed() {
   );
   console.log(`  clients: ${clientData.map((c) => c.fullName).join(", ")}`);
 
-  // ── Bookings across current month ──────────────────────────────────────────
-  // day offset → [barber, service, time, client index]
-  const schedule: Array<
-    [number, typeof quincy, typeof svcCoupeAdulte, string, number]
-  > = [
-    [1, quincy, svcCoupeAdulte, "09:30", 0],
-    [2, radji, svcCoupeBarbe, "10:00", 1],
-    [4, roms, svcTailleBarbe, "11:00", 3],
-    [6, quincy, svcColCheveux, "14:00", 4],
-    [7, radji, svcCoupeAdulte, "15:00", 7], // no_show if past
-    [9, roms, svcCoupeBarbeSoin, "09:00", 2],
-    [11, quincy, svcCoupeAdulte, "10:30", 8],
-    [13, radji, svcTailleBarbe, "16:00", 9],
-    [14, roms, svcCoupeSoin, "11:00", 5],
-    [16, quincy, svcCoupeBarbe, "13:00", 6],
-    [18, radji, svcCurly, "09:00", 0],
-    [19, roms, svcRasage, "14:00", 1],
-    [20, quincy, svcCoupeBarbe, "10:00", 3],
-    [21, radji, svcCoupeAdulte, "11:30", 4],
-    [23, roms, svcBlackMask, "15:00", 7],
-    [24, quincy, svcColCheveux, "09:30", 2],
-    [25, radji, svcCoupeAdulte, "16:00", 8],
-    [26, roms, svcShampoing, "10:00", 9],
-    [27, quincy, svcCoupeAdulte, "13:00", 6],
-    [28, radji, svcCoupeBarbeSoin, "17:00", 5],
-  ];
+  // ── Bookings — dynamic fill-rate generator ─────────────────────────────────
+  // Target: ~50% fill Mon–Fri · ~80% fill Saturday
+  // Slots are 30-min aligned; service duration prevents per-barber overlaps.
 
-  const NO_SHOW_OFFSET = 7;
-  const CANCELLED_OFFSET = 10;
-
-  const bookingInserts = schedule.map(
-    ([offset, barber, service, time, clientIdx]) => {
-      const start = monthDay(offset, time);
-      const end = addMinutes(start, service.duration_min);
-      const past = isPast(offset);
-
-      let status: string;
-      if (offset === NO_SHOW_OFFSET) {
-        status = past ? "no_show" : "confirmed";
-      } else {
-        status = past ? "completed" : offset >= 23 ? "pending" : "confirmed";
-      }
-
-      return {
-        salon_id: salon.id,
-        client_id: clientUsers[clientIdx].id,
-        barber_id: barber.id,
-        service_id: service.id,
-        start_at: start,
-        end_at: end,
-        status,
-        sms_reminder_sent: past,
-      };
+  type DayHours = Record<number, { start: number; end: number }>;
+  // minutes since midnight
+  const barberHours: Record<string, DayHours> = {
+    [quincy.id]: {
+      1: { start: 540, end: 1080 },
+      2: { start: 540, end: 1080 },
+      3: { start: 540, end: 1080 },
+      4: { start: 540, end: 1080 },
+      5: { start: 540, end: 1200 },
+      6: { start: 540, end: 1200 },
     },
-  );
+    [radgi.id]: {
+      2: { start: 540, end: 1080 },
+      3: { start: 540, end: 1080 },
+      4: { start: 540, end: 1080 },
+      5: { start: 540, end: 1200 },
+      6: { start: 540, end: 1200 },
+    },
+    [roms.id]: {
+      1: { start: 540, end: 1080 },
+      2: { start: 540, end: 1080 },
+      3: { start: 540, end: 1080 },
+      4: { start: 540, end: 1080 },
+      5: { start: 540, end: 1200 },
+    },
+  };
 
-  // Cancelled booking
-  bookingInserts.push({
-    salon_id: salon.id,
-    client_id: clientUsers[5].id,
-    barber_id: quincy.id,
-    service_id: svcCoupeAdulte.id,
-    start_at: monthDay(CANCELLED_OFFSET, "14:00"),
-    end_at: addMinutes(
-      monthDay(CANCELLED_OFFSET, "14:00"),
-      svcCoupeAdulte.duration_min,
-    ),
-    status: "cancelled",
-    sms_reminder_sent: false,
-  } as any);
+  // Services weighted by booking frequency (Coupe Adulte most common)
+  const barberSvcs: Record<string, (typeof svcCoupeAdulte)[]> = {
+    [quincy.id]: [
+      svcCoupeAdulte,
+      svcCoupeAdulte,
+      svcCoupeAdulte,
+      svcTailleBarbe,
+      svcTailleBarbe,
+      svcCoupeBarbe,
+      svcCoupeSoin,
+      svcCoupeBarbeSoin,
+      svcRasage,
+      svcBlackMask,
+      svcShampoing,
+      svcColCheveux,
+    ],
+    [radgi.id]: [
+      svcCoupeAdulte,
+      svcCoupeAdulte,
+      svcCoupeAdulte,
+      svcTailleBarbe,
+      svcTailleBarbe,
+      svcCoupeBarbe,
+      svcCoupeSoin,
+      svcCoupeBarbeSoin,
+      svcRasage,
+      svcBlackMask,
+      svcShampoing,
+      svcCurly,
+      svcCurly,
+    ],
+    [roms.id]: [
+      svcCoupeAdulte,
+      svcCoupeAdulte,
+      svcCoupeAdulte,
+      svcTailleBarbe,
+      svcTailleBarbe,
+      svcCoupeBarbe,
+      svcCoupeSoin,
+      svcCoupeBarbeSoin,
+      svcRasage,
+      svcBlackMask,
+      svcShampoing,
+    ],
+  };
+
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const bookingInserts: any[] = [];
+
+  for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+    const date = new Date(year, month, dayNum);
+    const dow = date.getDay(); // 0 = Sunday
+    if (dow === 0) continue;
+
+    const fillRate = dow === 6 ? 0.8 : 0.5;
+
+    for (const barber of [quincy, radgi, roms]) {
+      const hours = barberHours[barber.id]?.[dow];
+      if (!hours) continue;
+
+      // All 30-min aligned candidate slot starts
+      const allSlots: number[] = [];
+      for (let t = hours.start; t + 30 <= hours.end; t += 30) allSlots.push(t);
+
+      const candidates = faker.helpers
+        .shuffle([...allSlots])
+        .slice(0, Math.round(allSlots.length * fillRate))
+        .sort((a, b) => a - b);
+
+      // Greedy assign — skip if overlaps an already-booked range
+      const booked: Array<{ s: number; e: number }> = [];
+
+      for (const slotMin of candidates) {
+        const service = faker.helpers.arrayElement(barberSvcs[barber.id]);
+        const endMin = slotMin + service.duration_min;
+
+        if (booked.some(({ s, e }) => slotMin < e && endMin > s)) continue;
+        booked.push({ s: slotMin, e: endMin });
+
+        const startDate = new Date(
+          year,
+          month,
+          dayNum,
+          Math.floor(slotMin / 60),
+          slotMin % 60,
+        );
+        const endDate = new Date(
+          year,
+          month,
+          dayNum,
+          Math.floor(endMin / 60),
+          endMin % 60,
+        );
+        const isPastSlot = startDate < now;
+
+        let status: string;
+        if (isPastSlot) {
+          const r = faker.number.float();
+          status = r < 0.04 ? "cancelled" : r < 0.13 ? "no_show" : "completed";
+        } else {
+          status = faker.number.float() < 0.15 ? "pending" : "confirmed";
+        }
+
+        bookingInserts.push({
+          salon_id: salon.id,
+          client_id: faker.helpers.arrayElement(clientUsers).id,
+          barber_id: barber.id,
+          service_id: service.id,
+          start_at: startDate.toISOString(),
+          end_at: endDate.toISOString(),
+          status,
+          sms_reminder_sent: isPastSlot,
+        });
+      }
+    }
+  }
 
   const { data: bookings, error: bkErr } = await admin
     .from("bookings")
