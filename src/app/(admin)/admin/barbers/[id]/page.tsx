@@ -42,7 +42,7 @@ export default async function AdminBarberEditPage({ params }: Props) {
     <div>
       <div className="flex items-center gap-4 mb-2">
         <Link
-          href="/admin?tab=coiffeurs"
+          href="/admin?tab=configuration"
           className="font-sans text-xs tracking-widest uppercase transition-opacity hover:opacity-70"
           style={{ color: "var(--muted-foreground)" }}
         >

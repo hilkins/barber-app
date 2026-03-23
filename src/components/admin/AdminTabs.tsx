@@ -1,10 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import BarbersSection from "./BarbersSection";
-import ServicesSection from "./ServicesSection";
-import LoyaltyRewardsSection from "./LoyaltyRewardsSection";
-import SettingsSection from "./SettingsSection";
+import ConfigurationSection from "./ConfigurationSection";
 import StatsSection from "./StatsSection";
 
 const PlanningSection = dynamic(() => import("@/components/PlanningSection"), {
@@ -74,27 +71,15 @@ export default function AdminTabs({
           services={ownerData.services}
         />
       )}
-      {tab === "coiffeurs" && ownerData && (
-        <BarbersSection
+      {tab === "configuration" && ownerData && (
+        <ConfigurationSection
           salonId={ownerData.salonId}
           barbers={ownerData.barbers}
           nonBarberUsers={ownerData.nonBarberUsers}
-        />
-      )}
-      {tab === "prestations" && ownerData && (
-        <ServicesSection
-          salonId={ownerData.salonId}
           services={ownerData.services}
-        />
-      )}
-      {tab === "fidelite" && ownerData && (
-        <LoyaltyRewardsSection
-          salonId={ownerData.salonId}
           rewards={ownerData.rewards}
+          salon={ownerData.salon}
         />
-      )}
-      {tab === "parametres" && ownerData && (
-        <SettingsSection salon={ownerData.salon} />
       )}
       {tab === "stats" && ownerData && <StatsSection stats={ownerData.stats} />}
     </div>

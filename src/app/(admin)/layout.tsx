@@ -20,11 +20,8 @@ export default async function AdminLayout({
     ...(isOwner
       ? [
           { id: "planning", label: "Planning" },
-          { id: "coiffeurs", label: "Coiffeurs" },
-          { id: "prestations", label: "Prestations" },
-          { id: "fidelite", label: "Fidélité" },
           { id: "stats", label: "Statistiques" },
-          { id: "parametres", label: "Paramètres" },
+          { id: "configuration", label: "Configuration" },
         ]
       : []),
   ];
