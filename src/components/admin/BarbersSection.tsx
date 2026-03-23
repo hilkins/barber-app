@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { upsertBarber } from "@/actions/admin";
 import { upsertAvailability, deleteAvailability } from "@/actions/availability";
@@ -296,6 +297,16 @@ export default function BarbersSection({
                 >
                   Disponibilités
                 </button>
+                <Link
+                  href={`/admin/barbers/${b.id}`}
+                  className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+                  style={{
+                    border: "1px solid var(--border)",
+                    color: "var(--foreground)",
+                  }}
+                >
+                  Modifier
+                </Link>
               </div>
             </div>
 
