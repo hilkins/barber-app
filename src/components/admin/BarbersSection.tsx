@@ -1,9 +1,9 @@
 "use client";
 
 import { useTransition, useState } from "react";
-import Link from "next/link";
 import { toast } from "sonner";
 import { upsertBarber } from "@/actions/admin";
+import { upsertAvailability, deleteAvailability } from "@/actions/availability";
 
 type Barber = {
   id: string;
@@ -21,10 +21,19 @@ type NonBarberUser = {
   full_name: string | null;
 };
 
+type Availability = {
+  id: string;
+  barber_id?: string;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+};
+
 type Props = {
   salonId: string;
   barbers: Barber[];
   nonBarberUsers: NonBarberUser[];
+  availabilitiesByBarber: Record<string, Availability[]>;
 };
 
 type AddFormState = {
@@ -32,10 +41,18 @@ type AddFormState = {
   bio: string;
 };
 
-const defaultAddForm: AddFormState = {
-  userId: "",
-  bio: "",
-};
+const defaultAddForm: AddFormState = { userId: "", bio: "" };
+
+const DAYS_FR = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
+const DAYS_FULL = [
+  "Dimanche",
+  "Lundi",
+  "Mardi",
+  "Mercredi",
+  "Jeudi",
+  "Vendredi",
+  "Samedi",
+];
 
 const inputStyle = {
   background: "var(--background)",
@@ -49,10 +66,12 @@ export default function BarbersSection({
   salonId,
   barbers,
   nonBarberUsers,
+  availabilitiesByBarber,
 }: Props) {
   const [isPending, startTransition] = useTransition();
   const [showAddForm, setShowAddForm] = useState(false);
   const [addForm, setAddForm] = useState<AddFormState>(defaultAddForm);
+  const [expandedBarberId, setExpandedBarberId] = useState<string | null>(null);
 
   function handleAddFormChange(field: keyof AddFormState, value: string) {
     setAddForm((prev) => ({ ...prev, [field]: value }));
@@ -216,68 +235,379 @@ export default function BarbersSection({
         {barbers.map((b) => (
           <div
             key={b.id}
-            className="p-4 flex justify-between items-center"
             style={{
               background: "var(--card)",
               border: "1px solid var(--border)",
               borderRadius: "2px",
             }}
           >
-            <div>
-              <div
-                className="font-sans font-medium text-sm"
-                style={{ color: "var(--foreground)" }}
-              >
-                {b.users?.full_name ?? "—"}
-              </div>
-              <div
-                className="font-sans text-xs mt-0.5"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                {b.users?.email}
-              </div>
-              {b.bio && (
+            {/* Barber header row */}
+            <div className="p-4 flex justify-between items-center">
+              <div>
                 <div
-                  className="font-sans text-xs mt-1"
+                  className="font-sans font-medium text-sm"
+                  style={{ color: "var(--foreground)" }}
+                >
+                  {b.users?.full_name ?? "—"}
+                </div>
+                <div
+                  className="font-sans text-xs mt-0.5"
                   style={{ color: "var(--muted-foreground)" }}
                 >
-                  {b.bio}
+                  {b.users?.email}
                 </div>
-              )}
+                {b.bio && (
+                  <div
+                    className="font-sans text-xs mt-1"
+                    style={{ color: "var(--muted-foreground)" }}
+                  >
+                    {b.bio}
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                <span
+                  className="font-sans text-xs px-2 py-1"
+                  style={
+                    b.is_active
+                      ? {
+                          background: "oklch(0.715 0.098 78 / 0.12)",
+                          color: "oklch(0.58 0.098 78)",
+                          borderRadius: "2px",
+                        }
+                      : {
+                          background: "var(--muted)",
+                          color: "var(--muted-foreground)",
+                          borderRadius: "2px",
+                        }
+                  }
+                >
+                  {b.is_active ? "Actif" : "Inactif"}
+                </span>
+                <button
+                  onClick={() =>
+                    setExpandedBarberId(expandedBarberId === b.id ? null : b.id)
+                  }
+                  className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+                  style={{
+                    border: "1px solid var(--border)",
+                    color: "var(--foreground)",
+                  }}
+                >
+                  Disponibilités
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-3">
+
+            {/* Availability panel */}
+            {expandedBarberId === b.id && (
+              <BarberAvailabilitiesPanel
+                barberId={b.id}
+                initialAvailabilities={availabilitiesByBarber[b.id] ?? []}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BarberAvailabilitiesPanel({
+  barberId,
+  initialAvailabilities,
+}: {
+  barberId: string;
+  initialAvailabilities: Availability[];
+}) {
+  const [isPending, startTransition] = useTransition();
+  const [availabilities, setAvailabilities] = useState<Availability[]>(
+    initialAvailabilities,
+  );
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({ start: "", end: "" });
+  const [showAdd, setShowAdd] = useState(false);
+  const [addForm, setAddForm] = useState({
+    dayOfWeek: "1",
+    start: "09:00",
+    end: "18:00",
+  });
+
+  const usedDays = new Set(availabilities.map((a) => a.day_of_week));
+  const availableDays = [1, 2, 3, 4, 5, 6, 0].filter((d) => !usedDays.has(d));
+
+  function startEdit(a: Availability) {
+    setEditingId(a.id);
+    setEditForm({
+      start: a.start_time.slice(0, 5),
+      end: a.end_time.slice(0, 5),
+    });
+  }
+
+  function handleSave(a: Availability) {
+    startTransition(async () => {
+      await upsertAvailability({
+        barberId,
+        dayOfWeek: a.day_of_week,
+        startTime: editForm.start,
+        endTime: editForm.end,
+        id: a.id,
+      });
+      setAvailabilities((prev) =>
+        prev.map((x) =>
+          x.id === a.id
+            ? { ...x, start_time: editForm.start, end_time: editForm.end }
+            : x,
+        ),
+      );
+      setEditingId(null);
+      toast.success("Disponibilité enregistrée.");
+    });
+  }
+
+  function handleDelete(id: string) {
+    startTransition(async () => {
+      await deleteAvailability(id);
+      setAvailabilities((prev) => prev.filter((a) => a.id !== id));
+      toast.success("Disponibilité supprimée.");
+    });
+  }
+
+  function handleAdd() {
+    const dow = parseInt(addForm.dayOfWeek, 10);
+    startTransition(async () => {
+      await upsertAvailability({
+        barberId,
+        dayOfWeek: dow,
+        startTime: addForm.start,
+        endTime: addForm.end,
+      });
+      setAvailabilities((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          barber_id: barberId,
+          day_of_week: dow,
+          start_time: addForm.start,
+          end_time: addForm.end,
+        },
+      ]);
+      setShowAdd(false);
+      setAddForm({
+        dayOfWeek: String(availableDays[1] ?? 1),
+        start: "09:00",
+        end: "18:00",
+      });
+      toast.success("Disponibilité ajoutée.");
+    });
+  }
+
+  const sorted = [...availabilities].sort((a, b) => {
+    const ord = (d: number) => (d === 0 ? 7 : d);
+    return ord(a.day_of_week) - ord(b.day_of_week);
+  });
+
+  const timeInputStyle: React.CSSProperties = {
+    background: "var(--background)",
+    border: "1px solid var(--border)",
+    color: "var(--foreground)",
+    borderRadius: "2px",
+    outline: "none",
+    padding: "0.25rem 0.5rem",
+    fontSize: "0.8125rem",
+    fontFamily: "var(--font-jost, sans-serif)",
+  };
+
+  return (
+    <div
+      style={{
+        borderTop: "1px solid var(--border)",
+        padding: "1rem 1rem 1rem 1.5rem",
+        background: "var(--secondary)",
+      }}
+    >
+      <div
+        className="font-sans text-xs tracking-widest uppercase mb-3"
+        style={{ color: "var(--muted-foreground)" }}
+      >
+        Disponibilités hebdomadaires
+      </div>
+
+      {sorted.length === 0 && !showAdd && (
+        <p
+          className="font-sans text-sm mb-3"
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          Aucune disponibilité configurée.
+        </p>
+      )}
+
+      <div className="space-y-1.5 mb-3">
+        {sorted.map((a) =>
+          editingId === a.id ? (
+            <div key={a.id} className="flex items-center gap-3">
               <span
-                className="font-sans text-xs px-2 py-1"
-                style={
-                  b.is_active
-                    ? {
-                        background: "oklch(0.715 0.098 78 / 0.12)",
-                        color: "oklch(0.58 0.098 78)",
-                        borderRadius: "2px",
-                      }
-                    : {
-                        background: "var(--muted)",
-                        color: "var(--muted-foreground)",
-                        borderRadius: "2px",
-                      }
-                }
+                className="font-sans text-xs w-8 shrink-0"
+                style={{ color: "var(--muted-foreground)" }}
               >
-                {b.is_active ? "Actif" : "Inactif"}
+                {DAYS_FR[a.day_of_week]}
               </span>
-              <Link
-                href={`/admin/barbers/${b.id}`}
-                className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+              <input
+                type="time"
+                value={editForm.start}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, start: e.target.value }))
+                }
+                style={timeInputStyle}
+              />
+              <span
+                className="font-sans text-xs"
+                style={{ color: "var(--muted-foreground)" }}
+              >
+                —
+              </span>
+              <input
+                type="time"
+                value={editForm.end}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, end: e.target.value }))
+                }
+                style={timeInputStyle}
+              />
+              <button
+                onClick={() => handleSave(a)}
+                disabled={isPending}
+                className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+                style={{ background: "var(--charcoal)", color: "#fff" }}
+              >
+                OK
+              </button>
+              <button
+                onClick={() => setEditingId(null)}
+                disabled={isPending}
+                className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                style={{
+                  border: "1px solid var(--border)",
+                  color: "var(--foreground)",
+                }}
+              >
+                ✕
+              </button>
+            </div>
+          ) : (
+            <div key={a.id} className="flex items-center gap-3">
+              <span
+                className="font-sans text-xs w-8 shrink-0"
+                style={{ color: "var(--muted-foreground)" }}
+              >
+                {DAYS_FR[a.day_of_week]}
+              </span>
+              <span
+                className="font-sans text-sm"
+                style={{ color: "var(--foreground)" }}
+              >
+                {a.start_time.slice(0, 5)} — {a.end_time.slice(0, 5)}
+              </span>
+              <button
+                onClick={() => startEdit(a)}
+                disabled={isPending}
+                className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
                 style={{
                   border: "1px solid var(--border)",
                   color: "var(--foreground)",
                 }}
               >
                 Modifier
-              </Link>
+              </button>
+              <button
+                onClick={() => handleDelete(a.id)}
+                disabled={isPending}
+                className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                style={{
+                  border: "1px solid var(--destructive)",
+                  color: "var(--destructive)",
+                }}
+              >
+                Supprimer
+              </button>
             </div>
-          </div>
-        ))}
+          ),
+        )}
       </div>
+
+      {showAdd ? (
+        <div className="flex items-center gap-3 mt-2">
+          <select
+            value={addForm.dayOfWeek}
+            onChange={(e) =>
+              setAddForm((f) => ({ ...f, dayOfWeek: e.target.value }))
+            }
+            style={{ ...timeInputStyle, paddingRight: "0.5rem" }}
+          >
+            {availableDays.map((d) => (
+              <option key={d} value={d}>
+                {DAYS_FULL[d]}
+              </option>
+            ))}
+          </select>
+          <input
+            type="time"
+            value={addForm.start}
+            onChange={(e) =>
+              setAddForm((f) => ({ ...f, start: e.target.value }))
+            }
+            style={timeInputStyle}
+          />
+          <span
+            className="font-sans text-xs"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            —
+          </span>
+          <input
+            type="time"
+            value={addForm.end}
+            onChange={(e) => setAddForm((f) => ({ ...f, end: e.target.value }))}
+            style={timeInputStyle}
+          />
+          <button
+            onClick={handleAdd}
+            disabled={isPending || availableDays.length === 0}
+            className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+            style={{ background: "var(--charcoal)", color: "#fff" }}
+          >
+            Ajouter
+          </button>
+          <button
+            onClick={() => setShowAdd(false)}
+            disabled={isPending}
+            className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+            style={{
+              border: "1px solid var(--border)",
+              color: "var(--foreground)",
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      ) : (
+        availableDays.length > 0 && (
+          <button
+            onClick={() => {
+              setShowAdd(true);
+              setAddForm((f) => ({
+                ...f,
+                dayOfWeek: String(availableDays[0]),
+              }));
+            }}
+            disabled={isPending}
+            className="font-sans text-xs tracking-widest uppercase transition-opacity hover:opacity-80 disabled:opacity-50"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            + Ajouter un jour
+          </button>
+        )
+      )}
     </div>
   );
 }

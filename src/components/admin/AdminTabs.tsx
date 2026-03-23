@@ -16,69 +16,47 @@ const PlanningSection = dynamic(() => import("@/components/PlanningSection"), {
   ),
 });
 
-const BarberCalendar = dynamic(() => import("@/components/BarberCalendar"), {
-  ssr: false,
-  loading: () => (
-    <div
-      className="h-[600px] flex items-center justify-center font-sans text-sm"
-      style={{ color: "var(--muted-foreground)" }}
-    >
-      Chargement du calendrier…
-    </div>
-  ),
-});
-
 interface OwnerData {
   stats: { totalBookings: number; totalClients: number; activeBarbers: number };
   salonId: string;
-  barbers: any[];
   nonBarberUsers: any[];
-  services: any[];
   rewards: any[];
   salon: any;
+  availabilitiesByBarber: Record<string, any[]>;
 }
 
 interface Props {
   tab: string;
-  barberId: string | null;
-  barberAvailabilities: any[];
+  barbers: any[];
+  services: any[];
   ownerData: OwnerData | null;
 }
 
 export default function AdminTabs({
   tab,
-  barberId,
-  barberAvailabilities,
+  barbers,
+  services,
   ownerData,
 }: Props) {
-  const planningBarbers = (ownerData?.barbers ?? []).map((b: any) => ({
+  const planningBarbers = barbers.map((b: any) => ({
     id: b.id,
     name: b.users?.full_name ?? b.users?.email ?? "Coiffeur",
   }));
 
   return (
     <div>
-      {/* Section content */}
-      {tab === "agenda" && barberId && (
-        <BarberCalendar
-          barberId={barberId}
-          availabilities={barberAvailabilities}
-        />
-      )}
-      {tab === "planning" && ownerData && (
-        <PlanningSection
-          barbers={planningBarbers}
-          services={ownerData.services}
-        />
+      {tab === "planning" && (
+        <PlanningSection barbers={planningBarbers} services={services} />
       )}
       {tab === "configuration" && ownerData && (
         <ConfigurationSection
           salonId={ownerData.salonId}
-          barbers={ownerData.barbers}
+          barbers={barbers}
           nonBarberUsers={ownerData.nonBarberUsers}
-          services={ownerData.services}
+          services={services}
           rewards={ownerData.rewards}
           salon={ownerData.salon}
+          availabilitiesByBarber={ownerData.availabilitiesByBarber}
         />
       )}
       {tab === "stats" && ownerData && <StatsSection stats={ownerData.stats} />}

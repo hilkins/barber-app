@@ -1,52 +1,60 @@
-'use server'
+"use server";
 
-import { createAdminClient } from '@/lib/db/client'
-import { requireRole } from '@/lib/auth/session'
+import { createAdminClient } from "@/lib/db/client";
+import { requireAuth, requireRole } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
 
 export async function upsertAvailability(data: {
-  barberId: string
-  dayOfWeek: number
-  startTime: string
-  endTime: string
-  id?: string
+  barberId: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  id?: string;
 }) {
-  await requireRole('barber')
-  const admin = createAdminClient()
+  const user = await requireAuth();
+  if (!user.roles.includes("barber") && !user.roles.includes("owner"))
+    redirect("/");
+  const admin = createAdminClient();
   if (data.id) {
-    await admin.from('availabilities').update({
-      day_of_week: data.dayOfWeek,
-      start_time: data.startTime,
-      end_time: data.endTime,
-    }).eq('id', data.id)
+    await admin
+      .from("availabilities")
+      .update({
+        day_of_week: data.dayOfWeek,
+        start_time: data.startTime,
+        end_time: data.endTime,
+      })
+      .eq("id", data.id);
   } else {
-    await admin.from('availabilities').insert({
+    await admin.from("availabilities").insert({
       barber_id: data.barberId,
       day_of_week: data.dayOfWeek,
       start_time: data.startTime,
       end_time: data.endTime,
-    })
+    });
   }
-  return { success: true }
+  return { success: true };
 }
 
 export async function deleteAvailability(id: string) {
-  await requireRole('barber')
-  const admin = createAdminClient()
-  await admin.from('availabilities').delete().eq('id', id)
-  return { success: true }
+  const user = await requireAuth();
+  if (!user.roles.includes("barber") && !user.roles.includes("owner"))
+    redirect("/");
+  const admin = createAdminClient();
+  await admin.from("availabilities").delete().eq("id", id);
+  return { success: true };
 }
 
 export async function upsertException(data: {
-  barberId: string
-  date: string
-  unavailableAllDay: boolean
-  startTime?: string
-  endTime?: string
-  note?: string
-  id?: string
+  barberId: string;
+  date: string;
+  unavailableAllDay: boolean;
+  startTime?: string;
+  endTime?: string;
+  note?: string;
+  id?: string;
 }) {
-  await requireRole('barber')
-  const admin = createAdminClient()
+  await requireRole("barber");
+  const admin = createAdminClient();
   const payload = {
     barber_id: data.barberId,
     date: data.date,
@@ -54,18 +62,21 @@ export async function upsertException(data: {
     start_time: data.startTime ?? null,
     end_time: data.endTime ?? null,
     note: data.note ?? null,
-  }
+  };
   if (data.id) {
-    await admin.from('availability_exceptions').update(payload).eq('id', data.id)
+    await admin
+      .from("availability_exceptions")
+      .update(payload)
+      .eq("id", data.id);
   } else {
-    await admin.from('availability_exceptions').insert(payload)
+    await admin.from("availability_exceptions").insert(payload);
   }
-  return { success: true }
+  return { success: true };
 }
 
 export async function deleteException(id: string) {
-  await requireRole('barber')
-  const admin = createAdminClient()
-  await admin.from('availability_exceptions').delete().eq('id', id)
-  return { success: true }
+  await requireRole("barber");
+  const admin = createAdminClient();
+  await admin.from("availability_exceptions").delete().eq("id", id);
+  return { success: true };
 }

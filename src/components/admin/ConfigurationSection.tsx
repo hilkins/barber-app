@@ -13,6 +13,7 @@ type Props = {
   services: any[];
   rewards: any[];
   salon: any;
+  availabilitiesByBarber: Record<string, any[]>;
 };
 
 const TABS = [
@@ -29,6 +30,7 @@ export default function ConfigurationSection({
   services,
   rewards,
   salon,
+  availabilitiesByBarber,
 }: Props) {
   const [active, setActive] = useState("coiffeurs");
 
@@ -63,6 +65,7 @@ export default function ConfigurationSection({
           salonId={salonId}
           barbers={barbers}
           nonBarberUsers={nonBarberUsers}
+          availabilitiesByBarber={availabilitiesByBarber}
         />
       )}
       {active === "prestations" && (

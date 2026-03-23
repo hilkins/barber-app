@@ -16,10 +16,9 @@ export default async function AdminLayout({
   if (!isOwner && !isBarber) redirect("/");
 
   const tabs = [
-    ...(isBarber ? [{ id: "agenda", label: "Agenda" }] : []),
+    { id: "planning", label: "Planning" },
     ...(isOwner
       ? [
-          { id: "planning", label: "Planning" },
           { id: "stats", label: "Statistiques" },
           { id: "configuration", label: "Configuration" },
         ]

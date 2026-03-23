@@ -16,44 +16,39 @@ export default async function AdminDashboard({
   const admin = createAdminClient();
   const { tab } = await searchParams;
 
-  // Fetch barber record + availabilities for the Agenda tab
-  let barberId: string | null = null;
-  let barberAvailabilities: any[] = [];
-  if (isBarber) {
-    const { data: barber } = await admin
+  const { data: salon } = await admin
+    .from("salons")
+    .select("id, name, address, phone, cancellation_window_hours")
+    .limit(1)
+    .single();
+  const salonId = salon?.id ?? "";
+
+  // Always fetch barbers and services (needed for Planning by all roles)
+  const [{ data: barbers }, { data: services }] = await Promise.all([
+    admin
       .from("barbers")
-      .select("id")
-      .eq("user_id", user.id)
-      .single();
-    if (barber) {
-      barberId = barber.id;
-      const { data: avails } = await admin
-        .from("availabilities")
-        .select("id, day_of_week, start_time, end_time")
-        .eq("barber_id", barber.id)
-        .order("day_of_week");
-      barberAvailabilities = avails ?? [];
-    }
-  }
+      .select("id, bio, is_active, user_id, users(full_name, email)")
+      .order("created_at"),
+    admin
+      .from("services")
+      .select(
+        "id, name, category, description, duration_min, price_cents, is_active",
+      )
+      .eq("salon_id", salonId)
+      .order("category")
+      .order("name"),
+  ]);
 
   // Owner-only data
   let ownerData = null;
   if (isOwner) {
-    const { data: salon } = await admin
-      .from("salons")
-      .select("id, name, address, phone, cancellation_window_hours")
-      .limit(1)
-      .single();
-    const salonId = salon?.id ?? "";
-
     const [
       { count: totalBookings },
       { count: totalClients },
       { count: activeBarbers },
-      { data: barbers },
       { data: allUsers },
-      { data: services },
       { data: rewards },
+      { data: allAvailabilities },
     ] = await Promise.all([
       admin.from("bookings").select("*", { count: "exact", head: true }),
       admin.from("users").select("*", { count: "exact", head: true }),
@@ -61,27 +56,27 @@ export default async function AdminDashboard({
         .from("barbers")
         .select("*", { count: "exact", head: true })
         .eq("is_active", true),
-      admin
-        .from("barbers")
-        .select("id, bio, is_active, user_id, users(full_name, email)")
-        .order("created_at"),
       admin.from("users").select("id, email, full_name"),
-      admin
-        .from("services")
-        .select(
-          "id, name, category, description, duration_min, price_cents, is_active",
-        )
-        .eq("salon_id", salonId)
-        .order("category")
-        .order("name"),
       admin
         .from("loyalty_rewards")
         .select("id, stamps_required, reward_description, is_active")
         .eq("salon_id", salonId)
         .order("stamps_required"),
+      admin
+        .from("availabilities")
+        .select("id, barber_id, day_of_week, start_time, end_time")
+        .order("day_of_week"),
     ]);
 
     const barberUserIds = new Set((barbers ?? []).map((b: any) => b.user_id));
+
+    const availabilitiesByBarber: Record<string, any[]> = {};
+    for (const a of allAvailabilities ?? []) {
+      if (!availabilitiesByBarber[a.barber_id])
+        availabilitiesByBarber[a.barber_id] = [];
+      availabilitiesByBarber[a.barber_id].push(a);
+    }
+
     ownerData = {
       stats: {
         totalBookings: totalBookings ?? 0,
@@ -89,11 +84,9 @@ export default async function AdminDashboard({
         activeBarbers: activeBarbers ?? 0,
       },
       salonId,
-      barbers: (barbers ?? []) as any[],
       nonBarberUsers: (allUsers ?? []).filter(
         (u: any) => !barberUserIds.has(u.id),
       ) as any[],
-      services: (services ?? []) as any[],
       rewards: (rewards ?? []) as any[],
       salon: {
         id: salonId,
@@ -102,16 +95,15 @@ export default async function AdminDashboard({
         phone: salon?.phone ?? null,
         cancellation_window_hours: salon?.cancellation_window_hours ?? 24,
       },
+      availabilitiesByBarber,
     };
   }
 
-  const activeTab = tab ?? (barberId && !isOwner ? "agenda" : "planning");
-
   return (
     <AdminTabs
-      tab={activeTab}
-      barberId={barberId}
-      barberAvailabilities={barberAvailabilities}
+      tab={tab ?? "planning"}
+      barbers={(barbers ?? []) as any[]}
+      services={(services ?? []) as any[]}
       ownerData={ownerData}
     />
   );
