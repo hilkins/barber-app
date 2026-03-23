@@ -1,76 +1,111 @@
-'use client'
+"use client";
 
-import { useTransition, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
-import { upsertBarber, deleteBarber, setBarberServices } from '@/actions/admin'
-import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
+import { useTransition, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { upsertBarber, deleteBarber, setBarberServices } from "@/actions/admin";
 
 type Props = {
   barber: {
-    id: string
-    bio: string | null
-    is_active: boolean
-    user_id: string
-    salon_id: string
-    users: { full_name: string | null; email: string } | null
-  }
-  allServices: { id: string; name: string }[]
-  assignedServiceIds: string[]
-}
+    id: string;
+    bio: string | null;
+    is_active: boolean;
+    user_id: string;
+    salon_id: string;
+    users: { full_name: string | null; email: string } | null;
+  };
+  allServices: { id: string; name: string }[];
+  assignedServiceIds: string[];
+};
 
-export default function BarberEditForm({ barber, allServices, assignedServiceIds }: Props) {
-  const router = useRouter()
-  const [isPending, startTransition] = useTransition()
-  const [bio, setBio] = useState(barber.bio ?? '')
-  const [isActive, setIsActive] = useState(barber.is_active)
-  const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set(assignedServiceIds))
+const inputStyle = {
+  background: "var(--background)",
+  border: "1px solid var(--border)",
+  color: "var(--foreground)",
+  borderRadius: "2px",
+  outline: "none",
+} as const;
+
+export default function BarberEditForm({
+  barber,
+  allServices,
+  assignedServiceIds,
+}: Props) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [bio, setBio] = useState(barber.bio ?? "");
+  const [isActive, setIsActive] = useState(barber.is_active);
+  const [selectedServices, setSelectedServices] = useState<Set<string>>(
+    new Set(assignedServiceIds),
+  );
 
   function toggleService(id: string) {
-    setSelectedServices(prev => {
-      const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
-      return next
-    })
+    setSelectedServices((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
   }
 
   function handleSave() {
     startTransition(async () => {
       const [profileResult, servicesResult] = await Promise.all([
-        upsertBarber({ id: barber.id, userId: barber.user_id, salonId: barber.salon_id, bio: bio.trim() || undefined, isActive }),
+        upsertBarber({
+          id: barber.id,
+          userId: barber.user_id,
+          salonId: barber.salon_id,
+          bio: bio.trim() || undefined,
+          isActive,
+        }),
         setBarberServices(barber.id, Array.from(selectedServices)),
-      ])
+      ]);
       if (profileResult.success && servicesResult.success) {
-        toast.success('Coiffeur mis à jour.')
+        toast.success("Coiffeur mis à jour.");
       } else {
-        toast.error('Erreur lors de la mise à jour.')
+        toast.error("Erreur lors de la mise à jour.");
       }
-    })
+    });
   }
 
   function handleDelete() {
-    if (!confirm('Supprimer ce coiffeur ? Cette action est irréversible.')) return
+    if (!confirm("Supprimer ce coiffeur ? Cette action est irréversible."))
+      return;
     startTransition(async () => {
-      const result = await deleteBarber(barber.id)
+      const result = await deleteBarber(barber.id);
       if (result.success) {
-        toast.success('Coiffeur supprimé.')
-        router.push('/admin')
+        toast.success("Coiffeur supprimé.");
+        router.push("/admin");
       } else {
-        toast.error('Erreur lors de la suppression.')
+        toast.error("Erreur lors de la suppression.");
       }
-    })
+    });
   }
 
   return (
     <div className="max-w-lg space-y-6">
       <div>
-        <div className="font-semibold text-lg">{barber.users?.full_name ?? '—'}</div>
-        <div className="text-sm text-gray-500">{barber.users?.email}</div>
+        <div
+          className="font-sans font-medium"
+          style={{ color: "var(--foreground)" }}
+        >
+          {barber.users?.full_name ?? "—"}
+        </div>
+        <div
+          className="font-sans text-xs mt-0.5"
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          {barber.users?.email}
+        </div>
       </div>
 
-      <div className="space-y-1">
-        <Label htmlFor="bio">Bio</Label>
+      <div>
+        <label
+          htmlFor="bio"
+          className="block font-sans text-xs tracking-widest uppercase mb-1"
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          Bio
+        </label>
         <textarea
           id="bio"
           value={bio}
@@ -78,36 +113,55 @@ export default function BarberEditForm({ barber, allServices, assignedServiceIds
           disabled={isPending}
           rows={4}
           placeholder="Présentation du coiffeur…"
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          className="w-full font-sans text-sm px-3 py-2"
+          style={inputStyle}
         />
       </div>
 
-      <div className="flex items-center gap-2">
+      <label className="flex items-center gap-2 cursor-pointer">
         <input
           id="isActive"
           type="checkbox"
           checked={isActive}
           onChange={(e) => setIsActive(e.target.checked)}
           disabled={isPending}
-          className="h-4 w-4 rounded border-gray-300"
+          className="h-4 w-4"
         />
-        <Label htmlFor="isActive">Actif</Label>
-      </div>
+        <span
+          className="font-sans text-xs tracking-widest uppercase"
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          Actif
+        </span>
+      </label>
 
       {allServices.length > 0 && (
         <div className="space-y-2">
-          <Label>Prestations proposées</Label>
-          <div className="space-y-1">
-            {allServices.map(s => (
-              <label key={s.id} className="flex items-center gap-2 cursor-pointer">
+          <div
+            className="font-sans text-xs tracking-widest uppercase"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            Prestations proposées
+          </div>
+          <div className="space-y-1.5">
+            {allServices.map((s) => (
+              <label
+                key={s.id}
+                className="flex items-center gap-2 cursor-pointer"
+              >
                 <input
                   type="checkbox"
                   checked={selectedServices.has(s.id)}
                   onChange={() => toggleService(s.id)}
                   disabled={isPending}
-                  className="h-4 w-4 rounded border-gray-300"
+                  className="h-4 w-4"
                 />
-                <span className="text-sm">{s.name}</span>
+                <span
+                  className="font-sans text-sm"
+                  style={{ color: "var(--foreground)" }}
+                >
+                  {s.name}
+                </span>
               </label>
             ))}
           </div>
@@ -115,13 +169,26 @@ export default function BarberEditForm({ barber, allServices, assignedServiceIds
       )}
 
       <div className="flex items-center gap-3 pt-2">
-        <Button onClick={handleSave} disabled={isPending}>
-          {isPending ? 'En cours…' : 'Enregistrer'}
-        </Button>
-        <Button variant="destructive" onClick={handleDelete} disabled={isPending}>
-          Supprimer le coiffeur
-        </Button>
+        <button
+          onClick={handleSave}
+          disabled={isPending}
+          className="font-sans text-xs tracking-widest uppercase px-6 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+          style={{ background: "var(--charcoal)", color: "#fff" }}
+        >
+          {isPending ? "En cours…" : "Enregistrer"}
+        </button>
+        <button
+          onClick={handleDelete}
+          disabled={isPending}
+          className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+          style={{
+            border: "1px solid var(--destructive)",
+            color: "var(--destructive)",
+          }}
+        >
+          Supprimer
+        </button>
       </div>
     </div>
-  )
+  );
 }

@@ -1,38 +1,49 @@
-'use client'
+"use client";
 
-import { useTransition, useState } from 'react'
-import { toast } from 'sonner'
-import { upsertService, deleteService } from '@/actions/admin'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { useTransition, useState } from "react";
+import { toast } from "sonner";
+import { upsertService, deleteService } from "@/actions/admin";
 
 type Service = {
-  id: string
-  name: string
-  duration_min: number
-  price_cents: number
-  is_active: boolean
-}
+  id: string;
+  name: string;
+  duration_min: number;
+  price_cents: number;
+  is_active: boolean;
+};
 
 type Props = {
-  salonId: string
-  services: Service[]
-}
+  salonId: string;
+  services: Service[];
+};
 
 type FormState = {
-  name: string
-  durationMin: string
-  priceEuros: string
-  isActive: boolean
-}
+  name: string;
+  durationMin: string;
+  priceEuros: string;
+  isActive: boolean;
+};
 
 const defaultForm: FormState = {
-  name: '',
-  durationMin: '',
-  priceEuros: '',
+  name: "",
+  durationMin: "",
+  priceEuros: "",
   isActive: true,
-}
+};
+
+const inputStyle = {
+  background: "var(--background)",
+  border: "1px solid var(--border)",
+  color: "var(--foreground)",
+  borderRadius: "2px",
+  outline: "none",
+} as const;
+
+const cardStyle = {
+  background: "var(--card)",
+  border: "1px solid var(--border)",
+  borderRadius: "2px",
+} as const;
 
 function serviceToForm(s: Service): FormState {
   return {
@@ -40,41 +51,51 @@ function serviceToForm(s: Service): FormState {
     durationMin: String(s.duration_min),
     priceEuros: (s.price_cents / 100).toFixed(2),
     isActive: s.is_active,
-  }
+  };
 }
 
 export default function ServicesSection({ salonId, services }: Props) {
-  const [isPending, startTransition] = useTransition()
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [showAddForm, setShowAddForm] = useState(false)
-  const [addForm, setAddForm] = useState<FormState>(defaultForm)
-  const [editForms, setEditForms] = useState<Record<string, FormState>>({})
+  const [isPending, startTransition] = useTransition();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [addForm, setAddForm] = useState<FormState>(defaultForm);
+  const [editForms, setEditForms] = useState<Record<string, FormState>>({});
 
   function startEdit(service: Service) {
-    setEditingId(service.id)
-    setEditForms((prev) => ({ ...prev, [service.id]: serviceToForm(service) }))
+    setEditingId(service.id);
+    setEditForms((prev) => ({ ...prev, [service.id]: serviceToForm(service) }));
   }
 
   function cancelEdit() {
-    setEditingId(null)
+    setEditingId(null);
   }
 
-  function handleAddFormChange(field: keyof FormState, value: string | boolean) {
-    setAddForm((prev) => ({ ...prev, [field]: value }))
+  function handleAddFormChange(
+    field: keyof FormState,
+    value: string | boolean,
+  ) {
+    setAddForm((prev) => ({ ...prev, [field]: value }));
   }
 
-  function handleEditFormChange(id: string, field: keyof FormState, value: string | boolean) {
-    setEditForms((prev) => ({ ...prev, [id]: { ...prev[id], [field]: value } }))
+  function handleEditFormChange(
+    id: string,
+    field: keyof FormState,
+    value: string | boolean,
+  ) {
+    setEditForms((prev) => ({
+      ...prev,
+      [id]: { ...prev[id], [field]: value },
+    }));
   }
 
   function submitAdd() {
-    const name = addForm.name.trim()
-    const durationMin = parseInt(addForm.durationMin, 10)
-    const priceEuros = parseFloat(addForm.priceEuros)
+    const name = addForm.name.trim();
+    const durationMin = parseInt(addForm.durationMin, 10);
+    const priceEuros = parseFloat(addForm.priceEuros);
 
     if (!name || isNaN(durationMin) || isNaN(priceEuros)) {
-      toast.error('Veuillez remplir tous les champs correctement.')
-      return
+      toast.error("Veuillez remplir tous les champs correctement.");
+      return;
     }
 
     startTransition(async () => {
@@ -84,26 +105,26 @@ export default function ServicesSection({ salonId, services }: Props) {
         durationMin,
         priceCents: Math.round(priceEuros * 100),
         isActive: addForm.isActive,
-      })
+      });
       if (result.success) {
-        toast.success('Prestation ajoutée.')
-        setShowAddForm(false)
-        setAddForm(defaultForm)
+        toast.success("Prestation ajoutée.");
+        setShowAddForm(false);
+        setAddForm(defaultForm);
       } else {
-        toast.error('Erreur lors de l\'ajout.')
+        toast.error("Erreur lors de l'ajout.");
       }
-    })
+    });
   }
 
   function submitEdit(id: string) {
-    const form = editForms[id]
-    const name = form.name.trim()
-    const durationMin = parseInt(form.durationMin, 10)
-    const priceEuros = parseFloat(form.priceEuros)
+    const form = editForms[id];
+    const name = form.name.trim();
+    const durationMin = parseInt(form.durationMin, 10);
+    const priceEuros = parseFloat(form.priceEuros);
 
     if (!name || isNaN(durationMin) || isNaN(priceEuros)) {
-      toast.error('Veuillez remplir tous les champs correctement.')
-      return
+      toast.error("Veuillez remplir tous les champs correctement.");
+      return;
     }
 
     startTransition(async () => {
@@ -114,25 +135,25 @@ export default function ServicesSection({ salonId, services }: Props) {
         durationMin,
         priceCents: Math.round(priceEuros * 100),
         isActive: form.isActive,
-      })
+      });
       if (result.success) {
-        toast.success('Prestation mise à jour.')
-        setEditingId(null)
+        toast.success("Prestation mise à jour.");
+        setEditingId(null);
       } else {
-        toast.error('Erreur lors de la mise à jour.')
+        toast.error("Erreur lors de la mise à jour.");
       }
-    })
+    });
   }
 
   function handleDelete(id: string) {
     startTransition(async () => {
-      const result = await deleteService(id)
+      const result = await deleteService(id);
       if (result.success) {
-        toast.success('Prestation supprimée.')
+        toast.success("Prestation supprimée.");
       } else {
-        toast.error('Erreur lors de la suppression.')
+        toast.error("Erreur lors de la suppression.");
       }
-    })
+    });
   }
 
   function handleToggleActive(service: Service) {
@@ -144,37 +165,61 @@ export default function ServicesSection({ salonId, services }: Props) {
         durationMin: service.duration_min,
         priceCents: service.price_cents,
         isActive: !service.is_active,
-      })
+      });
       if (result.success) {
-        toast.success(service.is_active ? 'Prestation désactivée.' : 'Prestation activée.')
+        toast.success(
+          service.is_active ? "Prestation désactivée." : "Prestation activée.",
+        );
       } else {
-        toast.error('Erreur lors du changement de statut.')
+        toast.error("Erreur lors du changement de statut.");
       }
-    })
+    });
   }
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Prestations</h1>
-        <Button
-          onClick={() => { setShowAddForm(true); setEditingId(null) }}
-          disabled={showAddForm || isPending}
+      <div className="flex justify-between items-start mb-2">
+        <h1
+          className="font-serif font-light text-3xl"
+          style={{ color: "var(--charcoal)" }}
         >
-          Ajouter une prestation
-        </Button>
+          Prestations
+        </h1>
+        {!showAddForm && !editingId && (
+          <button
+            onClick={() => {
+              setShowAddForm(true);
+              setEditingId(null);
+            }}
+            disabled={isPending}
+            className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+            style={{ background: "var(--charcoal)", color: "#fff" }}
+          >
+            Ajouter une prestation
+          </button>
+        )}
       </div>
+      <div className="gold-rule mb-8" />
 
       {showAddForm && (
-        <div className="bg-white rounded-lg border p-4 mb-4">
-          <h2 className="font-semibold mb-4">Nouvelle prestation</h2>
+        <div className="p-5 mb-6" style={cardStyle}>
+          <h2
+            className="font-serif font-light text-xl mb-4"
+            style={{ color: "var(--charcoal)" }}
+          >
+            Nouvelle prestation
+          </h2>
           <ServiceForm
             form={addForm}
             onChange={handleAddFormChange}
             onSubmit={submitAdd}
-            onCancel={() => { setShowAddForm(false); setAddForm(defaultForm) }}
+            onCancel={() => {
+              setShowAddForm(false);
+              setAddForm(defaultForm);
+            }}
             isPending={isPending}
             submitLabel="Ajouter"
+            inputStyle={inputStyle}
           />
         </div>
       )}
@@ -182,133 +227,227 @@ export default function ServicesSection({ salonId, services }: Props) {
       <div className="space-y-3">
         {services.map((service) =>
           editingId === service.id ? (
-            <div key={service.id} className="bg-white rounded-lg border p-4">
-              <h2 className="font-semibold mb-4">Modifier la prestation</h2>
+            <div key={service.id} className="p-5" style={cardStyle}>
+              <h2
+                className="font-serif font-light text-xl mb-4"
+                style={{ color: "var(--charcoal)" }}
+              >
+                Modifier la prestation
+              </h2>
               <ServiceForm
                 form={editForms[service.id] ?? serviceToForm(service)}
-                onChange={(field, value) => handleEditFormChange(service.id, field, value)}
+                onChange={(field, value) =>
+                  handleEditFormChange(service.id, field, value)
+                }
                 onSubmit={() => submitEdit(service.id)}
                 onCancel={cancelEdit}
                 isPending={isPending}
                 submitLabel="Enregistrer"
+                inputStyle={inputStyle}
               />
             </div>
           ) : (
-            <div key={service.id} className="bg-white rounded-lg border p-4 flex justify-between items-center">
+            <div
+              key={service.id}
+              className="p-4 flex justify-between items-center"
+              style={cardStyle}
+            >
               <div>
-                <div className="font-medium">{service.name}</div>
-                <div className="text-sm text-gray-500">
-                  {service.duration_min} min · {(service.price_cents / 100).toFixed(2)} €
+                <div
+                  className="font-sans font-medium text-sm"
+                  style={{ color: "var(--foreground)" }}
+                >
+                  {service.name}
+                </div>
+                <div
+                  className="font-sans text-xs mt-0.5"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  {service.duration_min} min ·{" "}
+                  {(service.price_cents / 100).toFixed(2)} €
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <span
-                  className={`text-xs px-2 py-1 rounded-full ${service.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}
+                  className="font-sans text-xs px-2 py-1"
+                  style={
+                    service.is_active
+                      ? {
+                          background: "oklch(0.715 0.098 78 / 0.12)",
+                          color: "oklch(0.58 0.098 78)",
+                          borderRadius: "2px",
+                        }
+                      : {
+                          background: "var(--muted)",
+                          color: "var(--muted-foreground)",
+                          borderRadius: "2px",
+                        }
+                  }
                 >
-                  {service.is_active ? 'Actif' : 'Inactif'}
+                  {service.is_active ? "Actif" : "Inactif"}
                 </span>
-                <Button
-                  variant="outline"
-                  size="sm"
+                <button
                   onClick={() => startEdit(service)}
                   disabled={isPending}
+                  className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                  style={{
+                    border: "1px solid var(--border)",
+                    color: "var(--foreground)",
+                  }}
                 >
                   Modifier
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
+                </button>
+                <button
                   onClick={() => handleToggleActive(service)}
                   disabled={isPending}
+                  className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                  style={{
+                    border: "1px solid var(--border)",
+                    color: "var(--foreground)",
+                  }}
                 >
-                  {service.is_active ? 'Désactiver' : 'Activer'}
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
+                  {service.is_active ? "Désactiver" : "Activer"}
+                </button>
+                <button
                   onClick={() => handleDelete(service.id)}
                   disabled={isPending}
+                  className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                  style={{
+                    border: "1px solid var(--destructive)",
+                    color: "var(--destructive)",
+                  }}
                 >
                   Supprimer
-                </Button>
+                </button>
               </div>
             </div>
-          )
+          ),
         )}
       </div>
     </div>
-  )
+  );
 }
 
 type ServiceFormProps = {
-  form: FormState
-  onChange: (field: keyof FormState, value: string | boolean) => void
-  onSubmit: () => void
-  onCancel: () => void
-  isPending: boolean
-  submitLabel: string
-}
+  form: FormState;
+  onChange: (field: keyof FormState, value: string | boolean) => void;
+  onSubmit: () => void;
+  onCancel: () => void;
+  isPending: boolean;
+  submitLabel: string;
+  inputStyle: React.CSSProperties;
+};
 
-function ServiceForm({ form, onChange, onSubmit, onCancel, isPending, submitLabel }: ServiceFormProps) {
+function ServiceForm({
+  form,
+  onChange,
+  onSubmit,
+  onCancel,
+  isPending,
+  submitLabel,
+  inputStyle,
+}: ServiceFormProps) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="space-y-1">
-          <Label htmlFor="name">Nom</Label>
-          <Input
-            id="name"
+        <div>
+          <label
+            htmlFor="svc-name"
+            className="block font-sans text-xs tracking-widest uppercase mb-1"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            Nom
+          </label>
+          <input
+            id="svc-name"
             type="text"
             value={form.name}
-            onChange={(e) => onChange('name', e.target.value)}
+            onChange={(e) => onChange("name", e.target.value)}
             placeholder="Ex: Coupe homme"
             disabled={isPending}
+            className="w-full font-sans text-sm px-3 py-2"
+            style={inputStyle}
           />
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="duration">Durée (minutes)</Label>
-          <Input
-            id="duration"
+        <div>
+          <label
+            htmlFor="svc-duration"
+            className="block font-sans text-xs tracking-widest uppercase mb-1"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            Durée (min)
+          </label>
+          <input
+            id="svc-duration"
             type="number"
             min={1}
             value={form.durationMin}
-            onChange={(e) => onChange('durationMin', e.target.value)}
+            onChange={(e) => onChange("durationMin", e.target.value)}
             placeholder="30"
             disabled={isPending}
+            className="w-full font-sans text-sm px-3 py-2"
+            style={inputStyle}
           />
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="price">Prix (€)</Label>
-          <Input
-            id="price"
+        <div>
+          <label
+            htmlFor="svc-price"
+            className="block font-sans text-xs tracking-widest uppercase mb-1"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            Prix (€)
+          </label>
+          <input
+            id="svc-price"
             type="number"
             min={0}
             step={0.01}
             value={form.priceEuros}
-            onChange={(e) => onChange('priceEuros', e.target.value)}
+            onChange={(e) => onChange("priceEuros", e.target.value)}
             placeholder="25.00"
             disabled={isPending}
+            className="w-full font-sans text-sm px-3 py-2"
+            style={inputStyle}
           />
         </div>
       </div>
-      <div className="flex items-center gap-2">
+      <label className="flex items-center gap-2 cursor-pointer">
         <input
-          id="isActive"
           type="checkbox"
           checked={form.isActive}
-          onChange={(e) => onChange('isActive', e.target.checked)}
+          onChange={(e) => onChange("isActive", e.target.checked)}
           disabled={isPending}
-          className="h-4 w-4 rounded border-gray-300"
+          className="h-4 w-4"
         />
-        <Label htmlFor="isActive">Actif</Label>
-      </div>
+        <span
+          className="font-sans text-xs tracking-widest uppercase"
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          Actif
+        </span>
+      </label>
       <div className="flex gap-2">
-        <Button onClick={onSubmit} disabled={isPending}>
-          {isPending ? 'En cours…' : submitLabel}
-        </Button>
-        <Button variant="outline" onClick={onCancel} disabled={isPending}>
+        <button
+          onClick={onSubmit}
+          disabled={isPending}
+          className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+          style={{ background: "var(--charcoal)", color: "#fff" }}
+        >
+          {isPending ? "En cours…" : submitLabel}
+        </button>
+        <button
+          onClick={onCancel}
+          disabled={isPending}
+          className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+          style={{
+            border: "1px solid var(--border)",
+            color: "var(--foreground)",
+            borderRadius: "2px",
+          }}
+        >
           Annuler
-        </Button>
+        </button>
       </div>
     </div>
-  )
+  );
 }

@@ -1,58 +1,67 @@
-'use client'
+"use client";
 
-import { useTransition, useState } from 'react'
-import Link from 'next/link'
-import { toast } from 'sonner'
-import { upsertBarber } from '@/actions/admin'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { useTransition, useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
+import { upsertBarber } from "@/actions/admin";
 
 type Barber = {
-  id: string
-  bio: string | null
-  is_active: boolean
+  id: string;
+  bio: string | null;
+  is_active: boolean;
   users: {
-    full_name: string | null
-    email: string
-  } | null
-}
+    full_name: string | null;
+    email: string;
+  } | null;
+};
 
 type NonBarberUser = {
-  id: string
-  email: string
-  full_name: string | null
-}
+  id: string;
+  email: string;
+  full_name: string | null;
+};
 
 type Props = {
-  salonId: string
-  barbers: Barber[]
-  nonBarberUsers: NonBarberUser[]
-}
+  salonId: string;
+  barbers: Barber[];
+  nonBarberUsers: NonBarberUser[];
+};
 
 type AddFormState = {
-  userId: string
-  bio: string
-}
+  userId: string;
+  bio: string;
+};
 
 const defaultAddForm: AddFormState = {
-  userId: '',
-  bio: '',
-}
+  userId: "",
+  bio: "",
+};
 
-export default function BarbersSection({ salonId, barbers, nonBarberUsers }: Props) {
-  const [isPending, startTransition] = useTransition()
-  const [showAddForm, setShowAddForm] = useState(false)
-  const [addForm, setAddForm] = useState<AddFormState>(defaultAddForm)
+const inputStyle = {
+  background: "var(--background)",
+  border: "1px solid var(--border)",
+  color: "var(--foreground)",
+  borderRadius: "2px",
+  outline: "none",
+} as const;
+
+export default function BarbersSection({
+  salonId,
+  barbers,
+  nonBarberUsers,
+}: Props) {
+  const [isPending, startTransition] = useTransition();
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [addForm, setAddForm] = useState<AddFormState>(defaultAddForm);
 
   function handleAddFormChange(field: keyof AddFormState, value: string) {
-    setAddForm((prev) => ({ ...prev, [field]: value }))
+    setAddForm((prev) => ({ ...prev, [field]: value }));
   }
 
   function submitAdd() {
     if (!addForm.userId) {
-      toast.error('Veuillez sélectionner un utilisateur.')
-      return
+      toast.error("Veuillez sélectionner un utilisateur.");
+      return;
     }
 
     startTransition(async () => {
@@ -61,44 +70,80 @@ export default function BarbersSection({ salonId, barbers, nonBarberUsers }: Pro
         salonId,
         bio: addForm.bio.trim() || undefined,
         isActive: true,
-      })
+      });
       if (result.success) {
-        toast.success('Coiffeur ajouté.')
-        setShowAddForm(false)
-        setAddForm(defaultAddForm)
+        toast.success("Coiffeur ajouté.");
+        setShowAddForm(false);
+        setAddForm(defaultAddForm);
       } else {
-        toast.error('Erreur lors de l\'ajout.')
+        toast.error("Erreur lors de l'ajout.");
       }
-    })
+    });
   }
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Coiffeurs</h1>
-        <Button
-          onClick={() => setShowAddForm(true)}
-          disabled={showAddForm || isPending}
+      <div className="flex justify-between items-start mb-2">
+        <h1
+          className="font-serif font-light text-3xl"
+          style={{ color: "var(--charcoal)" }}
         >
-          Ajouter un coiffeur
-        </Button>
+          Coiffeurs
+        </h1>
+        {!showAddForm && (
+          <button
+            onClick={() => setShowAddForm(true)}
+            disabled={isPending}
+            className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+            style={{ background: "var(--charcoal)", color: "#fff" }}
+          >
+            Ajouter un coiffeur
+          </button>
+        )}
       </div>
+      <div className="gold-rule mb-8" />
 
       {showAddForm && (
-        <div className="bg-white rounded-lg border p-4 mb-4">
-          <h2 className="font-semibold mb-4">Nouveau coiffeur</h2>
+        <div
+          className="p-5 mb-6"
+          style={{
+            background: "var(--card)",
+            border: "1px solid var(--border)",
+            borderRadius: "2px",
+          }}
+        >
+          <h2
+            className="font-serif font-light text-xl mb-4"
+            style={{ color: "var(--charcoal)" }}
+          >
+            Nouveau coiffeur
+          </h2>
           <div className="space-y-4 max-w-md">
-            <div className="space-y-1">
-              <Label htmlFor="userId">Utilisateur</Label>
+            <div>
+              <label
+                htmlFor="userId"
+                className="block font-sans text-xs tracking-widest uppercase mb-1"
+                style={{ color: "var(--muted-foreground)" }}
+              >
+                Utilisateur
+              </label>
               {nonBarberUsers.length === 0 ? (
-                <p className="text-sm text-gray-500">Aucun utilisateur disponible.</p>
+                <p
+                  className="font-sans text-sm"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  Aucun utilisateur disponible.
+                </p>
               ) : (
                 <select
                   id="userId"
                   value={addForm.userId}
-                  onChange={(e) => handleAddFormChange('userId', e.target.value)}
+                  onChange={(e) =>
+                    handleAddFormChange("userId", e.target.value)
+                  }
                   disabled={isPending}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full font-sans text-sm px-3 py-2"
+                  style={inputStyle}
                 >
                   <option value="">— Sélectionner un utilisateur —</option>
                   {nonBarberUsers.map((u) => (
@@ -110,30 +155,50 @@ export default function BarbersSection({ salonId, barbers, nonBarberUsers }: Pro
               )}
             </div>
 
-            <div className="space-y-1">
-              <Label htmlFor="bio">Bio</Label>
+            <div>
+              <label
+                htmlFor="bio"
+                className="block font-sans text-xs tracking-widest uppercase mb-1"
+                style={{ color: "var(--muted-foreground)" }}
+              >
+                Bio
+              </label>
               <textarea
                 id="bio"
                 value={addForm.bio}
-                onChange={(e) => handleAddFormChange('bio', e.target.value)}
+                onChange={(e) => handleAddFormChange("bio", e.target.value)}
                 disabled={isPending}
                 rows={3}
                 placeholder="Présentation du coiffeur…"
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full font-sans text-sm px-3 py-2"
+                style={inputStyle}
               />
             </div>
 
             <div className="flex gap-2">
-              <Button onClick={submitAdd} disabled={isPending || nonBarberUsers.length === 0}>
-                {isPending ? 'En cours…' : 'Ajouter'}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => { setShowAddForm(false); setAddForm(defaultAddForm) }}
+              <button
+                onClick={submitAdd}
+                disabled={isPending || nonBarberUsers.length === 0}
+                className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+                style={{ background: "var(--charcoal)", color: "#fff" }}
+              >
+                {isPending ? "En cours…" : "Ajouter"}
+              </button>
+              <button
+                onClick={() => {
+                  setShowAddForm(false);
+                  setAddForm(defaultAddForm);
+                }}
                 disabled={isPending}
+                className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                style={{
+                  border: "1px solid var(--border)",
+                  color: "var(--foreground)",
+                  borderRadius: "2px",
+                }}
               >
                 Annuler
-              </Button>
+              </button>
             </div>
           </div>
         </div>
@@ -141,26 +206,78 @@ export default function BarbersSection({ salonId, barbers, nonBarberUsers }: Pro
 
       <div className="space-y-3">
         {barbers.length === 0 && (
-          <p className="text-gray-500 text-sm">Aucun coiffeur pour l'instant.</p>
+          <p
+            className="font-sans text-sm"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            Aucun coiffeur pour l'instant.
+          </p>
         )}
         {barbers.map((b) => (
-          <div key={b.id} className="bg-white rounded-lg border p-4 flex justify-between items-center">
+          <div
+            key={b.id}
+            className="p-4 flex justify-between items-center"
+            style={{
+              background: "var(--card)",
+              border: "1px solid var(--border)",
+              borderRadius: "2px",
+            }}
+          >
             <div>
-              <div className="font-medium">{b.users?.full_name ?? '—'}</div>
-              <div className="text-sm text-gray-500">{b.users?.email}</div>
-              {b.bio && <div className="text-sm text-gray-400 mt-1">{b.bio}</div>}
+              <div
+                className="font-sans font-medium text-sm"
+                style={{ color: "var(--foreground)" }}
+              >
+                {b.users?.full_name ?? "—"}
+              </div>
+              <div
+                className="font-sans text-xs mt-0.5"
+                style={{ color: "var(--muted-foreground)" }}
+              >
+                {b.users?.email}
+              </div>
+              {b.bio && (
+                <div
+                  className="font-sans text-xs mt-1"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  {b.bio}
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-3">
-              <span className={`text-xs px-2 py-1 rounded-full ${b.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                {b.is_active ? 'Actif' : 'Inactif'}
+              <span
+                className="font-sans text-xs px-2 py-1"
+                style={
+                  b.is_active
+                    ? {
+                        background: "oklch(0.715 0.098 78 / 0.12)",
+                        color: "oklch(0.58 0.098 78)",
+                        borderRadius: "2px",
+                      }
+                    : {
+                        background: "var(--muted)",
+                        color: "var(--muted-foreground)",
+                        borderRadius: "2px",
+                      }
+                }
+              >
+                {b.is_active ? "Actif" : "Inactif"}
               </span>
-              <Link href={`/admin/barbers/${b.id}`}>
-                <Button variant="outline" size="sm">Modifier</Button>
+              <Link
+                href={`/admin/barbers/${b.id}`}
+                className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+                style={{
+                  border: "1px solid var(--border)",
+                  color: "var(--foreground)",
+                }}
+              >
+                Modifier
               </Link>
             </div>
           </div>
         ))}
       </div>
     </div>
-  )
+  );
 }
