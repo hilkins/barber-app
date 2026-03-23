@@ -68,8 +68,11 @@ export default async function AdminDashboard({
       admin.from("users").select("id, email, full_name"),
       admin
         .from("services")
-        .select("id, name, duration_min, price_cents, is_active")
+        .select(
+          "id, name, category, description, duration_min, price_cents, is_active",
+        )
         .eq("salon_id", salonId)
+        .order("category")
         .order("name"),
       admin
         .from("loyalty_rewards")

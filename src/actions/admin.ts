@@ -59,6 +59,8 @@ export async function deleteBarber(id: string) {
 export async function upsertService(data: {
   salonId: string;
   name: string;
+  category?: string;
+  description?: string;
   durationMin: number;
   priceCents: number;
   isActive?: boolean;
@@ -69,6 +71,8 @@ export async function upsertService(data: {
   const payload = {
     salon_id: data.salonId,
     name: data.name,
+    category: data.category ?? null,
+    description: data.description ?? null,
     duration_min: data.durationMin,
     price_cents: data.priceCents,
     is_active: data.isActive ?? true,

@@ -151,54 +151,109 @@ async function seed() {
   console.log(`  barbers: Quincy, Radji, Roms`);
 
   // ── Services ───────────────────────────────────────────────────────────────
+  function svc(
+    category: string,
+    name: string,
+    duration_min: number,
+    price_cents: number,
+    description?: string,
+  ) {
+    return {
+      salon_id: salon.id,
+      category,
+      name,
+      duration_min,
+      price_cents,
+      description: description ?? null,
+      is_active: true,
+    };
+  }
+
   const { data: services } = await admin
     .from("services")
     .insert([
-      {
-        salon_id: salon.id,
-        name: "Coupe homme",
-        duration_min: 30,
-        price_cents: 2500,
-        is_active: true,
-      },
-      {
-        salon_id: salon.id,
-        name: "Taille de barbe",
-        duration_min: 20,
-        price_cents: 1500,
-        is_active: true,
-      },
-      {
-        salon_id: salon.id,
-        name: "Coupe + Barbe",
-        duration_min: 50,
-        price_cents: 3500,
-        is_active: true,
-      },
-      {
-        salon_id: salon.id,
-        name: "Coloration",
-        duration_min: 60,
-        price_cents: 5500,
-        is_active: true,
-      },
+      // Cheveux
+      svc("Cheveux", "Coupe Adulte", 30, 2000),
+      svc("Cheveux", "Coupe Enfant", 30, 1300, "Jusqu'à 11 ans inclus"),
+      svc(
+        "Cheveux",
+        "Coupe -18 ans",
+        30,
+        1500,
+        "Sur présentation de justificatif",
+      ),
+      svc("Cheveux", "Contours", 30, 800),
+      svc("Cheveux", "Coloration - Cheveux", 30, 3000),
+      svc("Cheveux", "Défrisage - Cheveux", 30, 2000),
+      svc("Cheveux", "Shampoing", 30, 2000, "Avec masque capillaire"),
+      svc("Cheveux", "Curly", 30, 2000),
+      svc("Cheveux", "Locks", 120, 0, "Départ et entretien"),
+      // Formules
+      svc("Formules", "Coupe + Barbe", 45, 3000),
+      svc("Formules", "Coupe + soin", 45, 4000),
+      svc("Formules", "Coupe + barbe + soin", 60, 5000),
+      // Barbe
+      svc("Barbe", "Taille de Barbe", 30, 1500),
+      svc("Barbe", "Rasage de prêt", 30, 2800),
+      svc("Barbe", "Coloration Barbe", 30, 3000),
+      svc("Barbe", "Contour de barbe", 15, 800),
+      // Soins du visage
+      svc("Soins du visage", "Black mask", 30, 1800),
+      svc("Soins du visage", "Savon noir", 30, 1200),
+      svc("Soins du visage", "Vapozone", 30, 1000),
+      svc("Soins du visage", "Cire", 30, 1000),
+      // Locks
+      svc(
+        "Locks",
+        "Depart de locks",
+        180,
+        0,
+        "Twist ou crochet — prix selon longueur",
+      ),
+      svc(
+        "Locks",
+        "Entretiens de locks",
+        180,
+        0,
+        "Tracés en twist ou au crochet",
+      ),
     ])
     .select();
 
-  const [svcCoupe, svcBarbe, svcCombo, svcColoring] = services!;
+  // Named references for bookings & barber_services
+  const byName = Object.fromEntries(services!.map((s) => [s.name, s]));
+  const svcCoupeAdulte = byName["Coupe Adulte"];
+  const svcTailleBarbe = byName["Taille de Barbe"];
+  const svcCoupeBarbe = byName["Coupe + Barbe"];
+  const svcCoupeSoin = byName["Coupe + soin"];
+  const svcCoupeBarbeSoin = byName["Coupe + barbe + soin"];
+  const svcRasage = byName["Rasage de prêt"];
+  const svcBlackMask = byName["Black mask"];
+  const svcShampoing = byName["Shampoing"];
+  const svcCurly = byName["Curly"];
+  const svcColCheveux = byName["Coloration - Cheveux"];
+
+  // All barbers offer the core services; Radji specialises in Curly/Locks
+  const allCoreServices = [
+    svcCoupeAdulte,
+    svcTailleBarbe,
+    svcCoupeBarbe,
+    svcCoupeSoin,
+    svcCoupeBarbeSoin,
+    svcRasage,
+    svcBlackMask,
+    svcShampoing,
+  ];
 
   await admin.from("barber_services").insert([
-    { barber_id: quincy.id, service_id: svcCoupe.id },
-    { barber_id: quincy.id, service_id: svcBarbe.id },
-    { barber_id: quincy.id, service_id: svcCombo.id },
-    { barber_id: quincy.id, service_id: svcColoring.id },
-    { barber_id: radji.id, service_id: svcCoupe.id },
-    { barber_id: radji.id, service_id: svcBarbe.id },
-    { barber_id: radji.id, service_id: svcCombo.id },
-    { barber_id: roms.id, service_id: svcCoupe.id },
-    { barber_id: roms.id, service_id: svcBarbe.id },
-    { barber_id: roms.id, service_id: svcCombo.id },
-    { barber_id: roms.id, service_id: svcColoring.id },
+    // Quincy — all core + coloration
+    ...allCoreServices.map((s) => ({ barber_id: quincy.id, service_id: s.id })),
+    { barber_id: quincy.id, service_id: svcColCheveux.id },
+    // Radji — all core + curly
+    ...allCoreServices.map((s) => ({ barber_id: radji.id, service_id: s.id })),
+    { barber_id: radji.id, service_id: svcCurly.id },
+    // Roms — all core
+    ...allCoreServices.map((s) => ({ barber_id: roms.id, service_id: s.id })),
   ]);
 
   // ── Availabilities ─────────────────────────────────────────────────────────
@@ -349,28 +404,28 @@ async function seed() {
   // ── Bookings across current month ──────────────────────────────────────────
   // day offset → [barber, service, time, client index]
   const schedule: Array<
-    [number, typeof quincy, typeof svcCoupe, string, number]
+    [number, typeof quincy, typeof svcCoupeAdulte, string, number]
   > = [
-    [1, quincy, svcCoupe, "09:30", 0],
-    [2, radji, svcCombo, "10:00", 1],
-    [4, roms, svcBarbe, "11:00", 3],
-    [6, quincy, svcColoring, "14:00", 4],
-    [7, radji, svcCoupe, "15:00", 7], // no_show if past
-    [9, roms, svcCombo, "09:00", 2],
-    [11, quincy, svcCoupe, "10:30", 8],
-    [13, radji, svcBarbe, "16:00", 9],
-    [14, roms, svcColoring, "11:00", 5],
-    [16, quincy, svcCombo, "13:00", 6],
-    [18, radji, svcCoupe, "09:00", 0],
-    [19, roms, svcBarbe, "14:00", 1],
-    [20, quincy, svcCombo, "10:00", 3],
-    [21, radji, svcCoupe, "11:30", 4],
-    [23, roms, svcCombo, "15:00", 7],
-    [24, quincy, svcColoring, "09:30", 2],
-    [25, radji, svcCoupe, "16:00", 8],
-    [26, roms, svcBarbe, "10:00", 9],
-    [27, quincy, svcCoupe, "13:00", 6],
-    [28, radji, svcCombo, "17:00", 5],
+    [1, quincy, svcCoupeAdulte, "09:30", 0],
+    [2, radji, svcCoupeBarbe, "10:00", 1],
+    [4, roms, svcTailleBarbe, "11:00", 3],
+    [6, quincy, svcColCheveux, "14:00", 4],
+    [7, radji, svcCoupeAdulte, "15:00", 7], // no_show if past
+    [9, roms, svcCoupeBarbeSoin, "09:00", 2],
+    [11, quincy, svcCoupeAdulte, "10:30", 8],
+    [13, radji, svcTailleBarbe, "16:00", 9],
+    [14, roms, svcCoupeSoin, "11:00", 5],
+    [16, quincy, svcCoupeBarbe, "13:00", 6],
+    [18, radji, svcCurly, "09:00", 0],
+    [19, roms, svcRasage, "14:00", 1],
+    [20, quincy, svcCoupeBarbe, "10:00", 3],
+    [21, radji, svcCoupeAdulte, "11:30", 4],
+    [23, roms, svcBlackMask, "15:00", 7],
+    [24, quincy, svcColCheveux, "09:30", 2],
+    [25, radji, svcCoupeAdulte, "16:00", 8],
+    [26, roms, svcShampoing, "10:00", 9],
+    [27, quincy, svcCoupeAdulte, "13:00", 6],
+    [28, radji, svcCoupeBarbeSoin, "17:00", 5],
   ];
 
   const NO_SHOW_OFFSET = 7;
@@ -407,9 +462,12 @@ async function seed() {
     salon_id: salon.id,
     client_id: clientUsers[5].id,
     barber_id: quincy.id,
-    service_id: svcCoupe.id,
+    service_id: svcCoupeAdulte.id,
     start_at: monthDay(CANCELLED_OFFSET, "14:00"),
-    end_at: monthDay(CANCELLED_OFFSET, "14:30"),
+    end_at: addMinutes(
+      monthDay(CANCELLED_OFFSET, "14:00"),
+      svcCoupeAdulte.duration_min,
+    ),
     status: "cancelled",
     sms_reminder_sent: false,
   } as any);
