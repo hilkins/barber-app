@@ -7,8 +7,34 @@ import { fr } from "date-fns/locale";
 interface Service {
   id: string;
   name: string;
+  category: string | null;
+  description: string | null;
   duration_min: number;
   price_cents: number;
+}
+
+const CATEGORY_ORDER = [
+  "Cheveux",
+  "Formules",
+  "Barbe",
+  "Soins du visage",
+  "Locks",
+];
+
+function groupByCategory(
+  services: Service[],
+): { cat: string; items: Service[] }[] {
+  const map: Record<string, Service[]> = {};
+  for (const s of services) {
+    const cat = s.category ?? "Autres";
+    if (!map[cat]) map[cat] = [];
+    map[cat].push(s);
+  }
+  const ordered = [
+    ...CATEGORY_ORDER.filter((c) => map[c]),
+    ...Object.keys(map).filter((c) => !CATEGORY_ORDER.includes(c)),
+  ];
+  return ordered.map((cat) => ({ cat, items: map[cat] }));
 }
 interface Barber {
   id: string;
@@ -131,6 +157,7 @@ function SelectableCard({
 export default function SelectionStep({ salonId, onSelect }: Props) {
   const [services, setServices] = useState<Service[]>([]);
   const [loadingServices, setLoadingServices] = useState(true);
+  const [openCategories, setOpenCategories] = useState<Set<string>>(new Set());
 
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [serviceCollapsed, setServiceCollapsed] = useState(false);
@@ -150,8 +177,11 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
   useEffect(() => {
     fetch(`/api/services?salonId=${salonId}`)
       .then((r) => r.json())
-      .then((data) => {
+      .then((data: Service[]) => {
         setServices(data);
+        // Open all categories by default
+        const cats = new Set(data.map((s) => s.category ?? "Autres"));
+        setOpenCategories(cats);
         setLoadingServices(false);
       })
       .catch(() => setLoadingServices(false));
@@ -260,7 +290,9 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
             </span>
             <span className="font-sans text-xs" style={MUTED}>
               {selectedService.duration_min} min ·{" "}
-              {(selectedService.price_cents / 100).toFixed(2)} €
+              {selectedService.price_cents === 0
+                ? "Sur devis"
+                : `${(selectedService.price_cents / 100).toFixed(2)} €`}
             </span>
           </CollapsedRow>
         ) : services.length === 0 ? (
@@ -268,34 +300,113 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
             Aucune prestation disponible.
           </p>
         ) : (
-          <div className="grid gap-2">
-            {services.map((s) => (
-              <SelectableCard
-                key={s.id}
-                selected={selectedService?.id === s.id}
-                onClick={() => selectService(s)}
-              >
-                <div className="flex justify-between items-center">
-                  <div>
-                    <div
-                      className="font-sans font-medium text-sm"
-                      style={{ color: "var(--foreground)" }}
-                    >
-                      {s.name}
-                    </div>
-                    <div className="font-sans text-xs mt-0.5" style={MUTED}>
-                      {s.duration_min} min
-                    </div>
-                  </div>
-                  <div
-                    className="font-sans font-medium text-sm ml-4"
-                    style={{ color: "var(--charcoal)" }}
+          <div className="space-y-3">
+            {groupByCategory(services).map(({ cat, items }) => {
+              const isOpen = openCategories.has(cat);
+              return (
+                <div
+                  key={cat}
+                  style={{
+                    border: "1px solid var(--border)",
+                    borderRadius: "2px",
+                    overflow: "hidden",
+                  }}
+                >
+                  {/* Category header */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenCategories((prev) => {
+                        const next = new Set(prev);
+                        next.has(cat) ? next.delete(cat) : next.add(cat);
+                        return next;
+                      })
+                    }
+                    className="w-full flex items-center justify-between px-4 py-3 transition-colors"
+                    style={{
+                      background: isOpen ? "var(--secondary)" : "var(--card)",
+                    }}
                   >
-                    {(s.price_cents / 100).toFixed(2)} €
-                  </div>
+                    <span
+                      className="font-sans text-xs tracking-widest uppercase"
+                      style={{ color: "var(--muted-foreground)" }}
+                    >
+                      {cat}
+                    </span>
+                    <span
+                      className="font-sans text-xs transition-transform"
+                      style={{
+                        color: "var(--muted-foreground)",
+                        transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+                        display: "inline-block",
+                      }}
+                    >
+                      ▾
+                    </span>
+                  </button>
+
+                  {/* Services list */}
+                  {isOpen && (
+                    <div style={{ borderTop: "1px solid var(--border)" }}>
+                      {items.map((s, i) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => selectService(s)}
+                          className="w-full text-left px-4 py-3.5 transition-colors"
+                          style={{
+                            background:
+                              selectedService?.id === s.id
+                                ? "var(--gold-light)"
+                                : "var(--card)",
+                            borderTop:
+                              i > 0 ? "1px solid var(--border)" : undefined,
+                            outline:
+                              selectedService?.id === s.id
+                                ? "1px solid var(--gold)"
+                                : undefined,
+                            outlineOffset: "-1px",
+                          }}
+                        >
+                          <div className="flex justify-between items-start gap-4">
+                            <div>
+                              <div
+                                className="font-sans font-medium text-sm"
+                                style={{ color: "var(--foreground)" }}
+                              >
+                                {s.name}
+                              </div>
+                              {s.description && (
+                                <div
+                                  className="font-sans text-xs mt-0.5 italic"
+                                  style={MUTED}
+                                >
+                                  {s.description}
+                                </div>
+                              )}
+                              <div
+                                className="font-sans text-xs mt-0.5"
+                                style={MUTED}
+                              >
+                                {s.duration_min} min
+                              </div>
+                            </div>
+                            <div
+                              className="font-sans font-medium text-sm shrink-0"
+                              style={{ color: "var(--charcoal)" }}
+                            >
+                              {s.price_cents === 0
+                                ? "Sur devis"
+                                : `${(s.price_cents / 100).toFixed(2)} €`}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              </SelectableCard>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
