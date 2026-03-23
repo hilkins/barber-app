@@ -1,8 +1,14 @@
+import { createAdminClient } from "@/lib/db/client";
 import BookingTunnel from "@/components/BookingTunnel";
 
-const SALON_ID = process.env.NEXT_PUBLIC_SALON_ID ?? "";
+export default async function BookingPage() {
+  const admin = createAdminClient();
+  const { data: salon } = await admin
+    .from("salons")
+    .select("id")
+    .limit(1)
+    .single();
 
-export default function BookingPage() {
   return (
     <main
       className="min-h-screen py-12"
@@ -18,7 +24,7 @@ export default function BookingPage() {
           </h1>
           <div className="gold-rule mx-auto" />
         </div>
-        <BookingTunnel salonId={SALON_ID} />
+        <BookingTunnel salonId={salon?.id ?? ""} />
       </div>
     </main>
   );
