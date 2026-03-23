@@ -47,7 +47,7 @@ export default async function AdminLayout({
           </Link>
 
           {/* Tab nav */}
-          <nav className="flex items-center gap-6 flex-1 overflow-x-auto">
+          <nav className="flex items-center gap-6 flex-1 overflow-x-hidden">
             <Suspense>
               <AdminNavTabs tabs={tabs} />
             </Suspense>

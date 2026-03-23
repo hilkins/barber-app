@@ -149,19 +149,32 @@
   flex-shrink: 0;
 }
 
-/* ── Schedule-X calendar theming ── */
-:root {
-  --sx-color-primary: oklch(0.715 0.098 78);
-  --sx-color-on-primary: oklch(0.165 0.005 85);
-  --sx-color-primary-container: oklch(0.92 0.04 78);
-  --sx-color-on-primary-container: oklch(0.165 0.005 85);
-  --sx-color-surface-1: oklch(0.993 0.003 85);
-  --sx-color-surface-2: oklch(0.982 0.006 85);
-  --sx-color-surface-3: oklch(0.97 0.007 85);
-  --sx-color-on-surface-1: oklch(0.165 0.005 85);
-  --sx-color-on-surface-2: oklch(0.50 0.014 78);
-  --sx-color-on-surface-3: oklch(0.65 0.01 78);
-  --sx-color-border: oklch(0.90 0.012 78);
+/* ── Schedule-X calendar theming ──
+   Use .sx__calendar-wrapper specificity to override schedule-x's own :root defaults,
+   which are injected after our globals and would otherwise win the cascade. */
+.sx__calendar-wrapper,
+.sx__date-picker-wrapper,
+.sx__date-picker-popup {
+  --sx-color-primary: #c9a84c;
+  --sx-color-on-primary: #1a1a16;
+  --sx-color-primary-container: #f0e6cc;
+  --sx-color-on-primary-container: #1a1a16;
+  --sx-color-surface-1: #fdfaf5;
+  --sx-color-surface-2: #faf5ec;
+  --sx-color-surface-3: #f5ede0;
+  --sx-color-on-surface-1: #1a1a16;
+  --sx-color-on-surface-2: #6b6355;
+  --sx-color-on-surface-3: #8a7f6e;
+  --sx-color-border: #e0d8c8;
+  --sx-color-surface: #fdfaf5;
+  --sx-color-surface-container: #f0e6cc;
+  --sx-color-surface-container-low: #f5ede0;
+  --sx-color-surface-container-high: #e8dcc0;
+  --sx-color-on-surface: #1a1a16;
+  --sx-color-background: #fdfaf5;
+  --sx-color-on-background: #1a1a16;
+  --sx-color-outline: #c8bfae;
+  --sx-color-outline-variant: #ddd5c4;
   --sx-font-family: var(--font-jost, sans-serif);
   --sx-border-radius: 2px;
 }
