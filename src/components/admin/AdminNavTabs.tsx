@@ -20,9 +20,11 @@ export function AdminNavTabs({ tabs }: Props) {
           className="font-sans text-xs tracking-widest uppercase transition-opacity"
           style={{
             color: activeTab === id ? "white" : "rgba(255,255,255,0.45)",
-            textDecoration: activeTab === id ? "underline" : "none",
-            textDecorationColor: "var(--gold)",
-            textUnderlineOffset: "4px",
+            borderBottom:
+              activeTab === id
+                ? "1.5px solid var(--gold)"
+                : "1.5px solid transparent",
+            paddingBottom: "2px",
           }}
         >
           {label}
