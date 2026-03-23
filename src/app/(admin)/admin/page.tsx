@@ -107,7 +107,6 @@ export default async function AdminDashboard({
   return (
     <AdminTabs
       tab={activeTab}
-      isOwner={isOwner}
       barberId={barberId}
       barberAvailabilities={barberAvailabilities}
       ownerData={ownerData}

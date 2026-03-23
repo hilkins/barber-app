@@ -5,6 +5,7 @@ import BarbersSection from "./BarbersSection";
 import ServicesSection from "./ServicesSection";
 import LoyaltyRewardsSection from "./LoyaltyRewardsSection";
 import SettingsSection from "./SettingsSection";
+import StatsSection from "./StatsSection";
 
 const PlanningSection = dynamic(() => import("@/components/PlanningSection"), {
   ssr: false,
@@ -42,7 +43,6 @@ interface OwnerData {
 
 interface Props {
   tab: string;
-  isOwner: boolean;
   barberId: string | null;
   barberAvailabilities: any[];
   ownerData: OwnerData | null;
@@ -50,7 +50,6 @@ interface Props {
 
 export default function AdminTabs({
   tab,
-  isOwner,
   barberId,
   barberAvailabilities,
   ownerData,
@@ -62,35 +61,6 @@ export default function AdminTabs({
 
   return (
     <div>
-      {/* Owner stats */}
-      {isOwner && ownerData && (
-        <div
-          className="flex gap-6 font-sans mb-8 pb-8"
-          style={{ borderBottom: "1px solid var(--border)" }}
-        >
-          {[
-            { value: ownerData.stats.totalBookings, label: "réservations" },
-            { value: ownerData.stats.totalClients, label: "clients" },
-            { value: ownerData.stats.activeBarbers, label: "coiffeurs actifs" },
-          ].map(({ value, label }) => (
-            <div key={label}>
-              <div
-                className="font-sans font-medium text-2xl"
-                style={{ color: "var(--charcoal)" }}
-              >
-                {value}
-              </div>
-              <div
-                className="font-sans text-xs tracking-wide mt-0.5"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                {label}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
       {/* Section content */}
       {tab === "agenda" && barberId && (
         <BarberCalendar
@@ -126,6 +96,7 @@ export default function AdminTabs({
       {tab === "parametres" && ownerData && (
         <SettingsSection salon={ownerData.salon} />
       )}
+      {tab === "stats" && ownerData && <StatsSection stats={ownerData.stats} />}
     </div>
   );
 }

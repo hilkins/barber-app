@@ -23,6 +23,7 @@ export default async function AdminLayout({
           { id: "coiffeurs", label: "Coiffeurs" },
           { id: "prestations", label: "Prestations" },
           { id: "fidelite", label: "Fidélité" },
+          { id: "stats", label: "Statistiques" },
           { id: "parametres", label: "Paramètres" },
         ]
       : []),
