@@ -168,7 +168,7 @@ export default function PlanningSection({
       const overlay = document.createElement("div");
       overlay.className = "sx-past-overlay";
       const h = isPast ? "100%" : `${todayPercent}%`;
-      overlay.style.cssText = `position:absolute;top:0;left:0;right:0;height:${h};background:rgba(0,0,0,0.04);pointer-events:none;z-index:0;`;
+      overlay.style.cssText = `position:absolute;top:0;left:0;right:0;height:${h};background:rgba(0,0,0,0.10);pointer-events:none;z-index:0;`;
       (timeGridDay as HTMLElement).appendChild(overlay);
     });
   }
