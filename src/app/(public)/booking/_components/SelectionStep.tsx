@@ -157,7 +157,7 @@ function SelectableCard({
 export default function SelectionStep({ salonId, onSelect }: Props) {
   const [services, setServices] = useState<Service[]>([]);
   const [loadingServices, setLoadingServices] = useState(true);
-  const [openCategories, setOpenCategories] = useState<Set<string>>(new Set());
+  const [openCategory, setOpenCategory] = useState<string | null>(null);
 
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [serviceCollapsed, setServiceCollapsed] = useState(false);
@@ -179,9 +179,9 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
       .then((r) => r.json())
       .then((data: Service[]) => {
         setServices(data);
-        // Open all categories by default
-        const cats = new Set(data.map((s) => s.category ?? "Autres"));
-        setOpenCategories(cats);
+        // Open first category by default
+        const firstCat = data[0]?.category ?? (data.length ? "Autres" : null);
+        setOpenCategory(firstCat);
         setLoadingServices(false);
       })
       .catch(() => setLoadingServices(false));
@@ -302,7 +302,7 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
         ) : (
           <div className="space-y-3">
             {groupByCategory(services).map(({ cat, items }) => {
-              const isOpen = openCategories.has(cat);
+              const isOpen = openCategory === cat;
               return (
                 <div
                   key={cat}
@@ -316,11 +316,7 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
                   <button
                     type="button"
                     onClick={() =>
-                      setOpenCategories((prev) => {
-                        const next = new Set(prev);
-                        next.has(cat) ? next.delete(cat) : next.add(cat);
-                        return next;
-                      })
+                      setOpenCategory((prev) => (prev === cat ? null : cat))
                     }
                     className="w-full flex items-center justify-between px-4 py-3 transition-colors"
                     style={{
