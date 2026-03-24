@@ -165,6 +165,18 @@ export async function createAdminBooking(data: {
     startDate.getTime() + service.duration_min * 60 * 1000,
   );
 
+  // Prevent double-booking: check for overlapping confirmed/pending appointments
+  const { data: conflicts } = await admin
+    .from("bookings")
+    .select("id")
+    .eq("barber_id", data.barberId)
+    .in("status", ["pending", "confirmed"])
+    .lt("start_at", endDate.toISOString())
+    .gt("end_at", startDate.toISOString())
+    .limit(1);
+  if (conflicts && conflicts.length > 0)
+    return { error: "Ce créneau est déjà pris pour ce coiffeur" };
+
   const { data: user } = await admin
     .from("users")
     .select("id")
