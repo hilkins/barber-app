@@ -50,6 +50,7 @@ export default async function AdminDashboard({
       { data: rewards },
       { data: allAvailabilities },
       { data: allBarberServices },
+      { data: allExceptions },
     ] = await Promise.all([
       admin.from("bookings").select("*", { count: "exact", head: true }),
       admin.from("users").select("*", { count: "exact", head: true }),
@@ -68,6 +69,11 @@ export default async function AdminDashboard({
         .select("id, barber_id, day_of_week, start_time, end_time")
         .order("day_of_week"),
       admin.from("barber_services").select("barber_id, service_id"),
+      admin
+        .from("availability_exceptions")
+        .select("id, barber_id, date, unavailable_all_day")
+        .eq("unavailable_all_day", true)
+        .order("date"),
     ]);
 
     const barberUserIds = new Set((barbers ?? []).map((b: any) => b.user_id));
@@ -84,6 +90,14 @@ export default async function AdminDashboard({
       if (!assignedServicesByBarber[bs.barber_id])
         assignedServicesByBarber[bs.barber_id] = [];
       assignedServicesByBarber[bs.barber_id].push(bs.service_id);
+    }
+
+    const exceptionsByBarber: Record<string, { id: string; date: string }[]> =
+      {};
+    for (const ex of allExceptions ?? []) {
+      if (!exceptionsByBarber[ex.barber_id])
+        exceptionsByBarber[ex.barber_id] = [];
+      exceptionsByBarber[ex.barber_id].push({ id: ex.id, date: ex.date });
     }
 
     ownerData = {
@@ -106,6 +120,7 @@ export default async function AdminDashboard({
       },
       availabilitiesByBarber,
       assignedServicesByBarber,
+      exceptionsByBarber,
     };
   }
 

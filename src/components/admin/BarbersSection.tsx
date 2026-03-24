@@ -1,9 +1,16 @@
 "use client";
 
 import { useTransition, useState } from "react";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
 import { toast } from "sonner";
 import { upsertBarber, deleteBarber, setBarberServices } from "@/actions/admin";
-import { upsertAvailability, deleteAvailability } from "@/actions/availability";
+import {
+  upsertAvailability,
+  deleteAvailability,
+  addVacationPeriod,
+  deleteVacationRange,
+} from "@/actions/availability";
 
 type Barber = {
   id: string;
@@ -38,6 +45,7 @@ type Props = {
   availabilitiesByBarber: Record<string, Availability[]>;
   allServices: { id: string; name: string }[];
   assignedServicesByBarber: Record<string, string[]>;
+  exceptionsByBarber: Record<string, { id: string; date: string }[]>;
 };
 
 type AddFormState = {
@@ -73,12 +81,14 @@ export default function BarbersSection({
   availabilitiesByBarber,
   allServices,
   assignedServicesByBarber,
+  exceptionsByBarber,
 }: Props) {
   const [isPending, startTransition] = useTransition();
   const [showAddForm, setShowAddForm] = useState(false);
   const [addForm, setAddForm] = useState<AddFormState>(defaultAddForm);
   const [expandedBarberId, setExpandedBarberId] = useState<string | null>(null);
   const [editingBarberId, setEditingBarberId] = useState<string | null>(null);
+  const [vacationBarberId, setVacationBarberId] = useState<string | null>(null);
 
   function handleAddFormChange(field: keyof AddFormState, value: string) {
     setAddForm((prev) => ({ ...prev, [field]: value }));
@@ -305,6 +315,18 @@ export default function BarbersSection({
                 </button>
                 <button
                   onClick={() =>
+                    setVacationBarberId(vacationBarberId === b.id ? null : b.id)
+                  }
+                  className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+                  style={{
+                    border: "1px solid var(--border)",
+                    color: "var(--foreground)",
+                  }}
+                >
+                  Congés
+                </button>
+                <button
+                  onClick={() =>
                     setEditingBarberId(editingBarberId === b.id ? null : b.id)
                   }
                   className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
@@ -323,6 +345,14 @@ export default function BarbersSection({
               <BarberAvailabilitiesPanel
                 barberId={b.id}
                 initialAvailabilities={availabilitiesByBarber[b.id] ?? []}
+              />
+            )}
+
+            {/* Vacation panel */}
+            {vacationBarberId === b.id && (
+              <VacationsPanel
+                barberId={b.id}
+                initialExceptions={exceptionsByBarber[b.id] ?? []}
               />
             )}
 
@@ -817,6 +847,199 @@ function BarberInlineEditPanel({
             Supprimer
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// Group consecutive dates into ranges for display
+function groupDatesIntoRanges(
+  exceptions: { id: string; date: string }[],
+): { start: string; end: string; ids: string[] }[] {
+  const sorted = [...exceptions].sort((a, b) => a.date.localeCompare(b.date));
+  const ranges: { start: string; end: string; ids: string[] }[] = [];
+  for (const ex of sorted) {
+    const last = ranges[ranges.length - 1];
+    if (
+      last &&
+      new Date(ex.date).getTime() - new Date(last.end).getTime() === 86400_000
+    ) {
+      last.end = ex.date;
+      last.ids.push(ex.id);
+    } else {
+      ranges.push({ start: ex.date, end: ex.date, ids: [ex.id] });
+    }
+  }
+  return ranges;
+}
+
+function VacationsPanel({
+  barberId,
+  initialExceptions,
+}: {
+  barberId: string;
+  initialExceptions: { id: string; date: string }[];
+}) {
+  const [isPending, startTransition] = useTransition();
+  const [exceptions, setExceptions] = useState(initialExceptions);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+
+  const today = new Date().toISOString().substring(0, 10);
+  const ranges = groupDatesIntoRanges(exceptions);
+
+  function handleAdd() {
+    if (!startDate || !endDate || endDate < startDate) return;
+    startTransition(async () => {
+      const res = await addVacationPeriod({ barberId, startDate, endDate });
+      if (res.success) {
+        // Regenerate local state: remove old dates in range, add new ones
+        const newDates: { id: string; date: string }[] = [];
+        let cur = new Date(startDate + "T00:00:00Z");
+        const end = new Date(endDate + "T00:00:00Z");
+        while (cur <= end) {
+          newDates.push({
+            id: crypto.randomUUID(),
+            date: cur.toISOString().substring(0, 10),
+          });
+          cur = new Date(cur.getTime() + 86400_000);
+        }
+        setExceptions((prev) => {
+          const existing = prev.filter(
+            (e) => e.date < startDate || e.date > endDate,
+          );
+          return [...existing, ...newDates].sort((a, b) =>
+            a.date.localeCompare(b.date),
+          );
+        });
+        setStartDate("");
+        setEndDate("");
+        toast.success("Période de congé ajoutée.");
+      } else {
+        toast.error("Erreur lors de l'ajout.");
+      }
+    });
+  }
+
+  function handleDelete(start: string, end: string) {
+    startTransition(async () => {
+      const res = await deleteVacationRange({
+        barberId,
+        startDate: start,
+        endDate: end,
+      });
+      if (res.success) {
+        setExceptions((prev) =>
+          prev.filter((e) => e.date < start || e.date > end),
+        );
+        toast.success("Congé supprimé.");
+      } else {
+        toast.error("Erreur lors de la suppression.");
+      }
+    });
+  }
+
+  const timeInputStyle: React.CSSProperties = {
+    background: "var(--background)",
+    border: "1px solid var(--border)",
+    color: "var(--foreground)",
+    borderRadius: "2px",
+    outline: "none",
+    padding: "0.25rem 0.5rem",
+    fontSize: "0.8125rem",
+    fontFamily: "var(--font-jost, sans-serif)",
+  };
+
+  return (
+    <div
+      style={{
+        borderTop: "1px solid var(--border)",
+        padding: "1rem 1rem 1rem 1.5rem",
+        background: "var(--secondary)",
+      }}
+    >
+      <div
+        className="font-sans text-xs tracking-widest uppercase mb-3"
+        style={{ color: "var(--muted-foreground)" }}
+      >
+        Périodes de congé
+      </div>
+
+      {ranges.length === 0 && (
+        <p
+          className="font-sans text-sm mb-3"
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          Aucun congé planifié.
+        </p>
+      )}
+
+      <div className="space-y-1.5 mb-3">
+        {ranges.map((r) => (
+          <div key={r.start} className="flex items-center gap-3">
+            <span
+              className="font-sans text-sm"
+              style={{ color: "var(--foreground)" }}
+            >
+              {r.start === r.end
+                ? format(new Date(r.start + "T00:00:00Z"), "d MMMM yyyy", {
+                    locale: fr,
+                  })
+                : `${format(new Date(r.start + "T00:00:00Z"), "d MMM", { locale: fr })} — ${format(new Date(r.end + "T00:00:00Z"), "d MMM yyyy", { locale: fr })}`}
+            </span>
+            <button
+              onClick={() => handleDelete(r.start, r.end)}
+              disabled={isPending}
+              className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+              style={{
+                border: "1px solid var(--destructive)",
+                color: "var(--destructive)",
+              }}
+            >
+              Supprimer
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center gap-2 flex-wrap">
+        <span
+          className="font-sans text-xs"
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          Du
+        </span>
+        <input
+          type="date"
+          value={startDate}
+          min={today}
+          onChange={(e) => {
+            setStartDate(e.target.value);
+            if (endDate && e.target.value > endDate) setEndDate(e.target.value);
+          }}
+          style={timeInputStyle}
+        />
+        <span
+          className="font-sans text-xs"
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          au
+        </span>
+        <input
+          type="date"
+          value={endDate}
+          min={startDate || today}
+          onChange={(e) => setEndDate(e.target.value)}
+          style={timeInputStyle}
+        />
+        <button
+          onClick={handleAdd}
+          disabled={isPending || !startDate || !endDate || endDate < startDate}
+          className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+          style={{ background: "var(--charcoal)", color: "#fff" }}
+        >
+          Ajouter
+        </button>
       </div>
     </div>
   );

@@ -24,6 +24,7 @@ interface OwnerData {
   salon: any;
   availabilitiesByBarber: Record<string, any[]>;
   assignedServicesByBarber: Record<string, string[]>;
+  exceptionsByBarber: Record<string, { id: string; date: string }[]>;
 }
 
 interface Props {
@@ -59,6 +60,7 @@ export default function AdminTabs({
           salon={ownerData.salon}
           availabilitiesByBarber={ownerData.availabilitiesByBarber}
           assignedServicesByBarber={ownerData.assignedServicesByBarber}
+          exceptionsByBarber={ownerData.exceptionsByBarber}
         />
       )}
       {tab === "stats" && ownerData && <StatsSection stats={ownerData.stats} />}

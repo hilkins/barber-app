@@ -15,6 +15,7 @@ type Props = {
   salon: any;
   availabilitiesByBarber: Record<string, any[]>;
   assignedServicesByBarber: Record<string, string[]>;
+  exceptionsByBarber: Record<string, { id: string; date: string }[]>;
 };
 
 const TABS = [
@@ -33,6 +34,7 @@ export default function ConfigurationSection({
   salon,
   availabilitiesByBarber,
   assignedServicesByBarber,
+  exceptionsByBarber,
 }: Props) {
   const [active, setActive] = useState("coiffeurs");
 
@@ -70,6 +72,7 @@ export default function ConfigurationSection({
           allServices={services.map((s: any) => ({ id: s.id, name: s.name }))}
           assignedServicesByBarber={assignedServicesByBarber}
           availabilitiesByBarber={availabilitiesByBarber}
+          exceptionsByBarber={exceptionsByBarber}
         />
       )}
       {active === "prestations" && (

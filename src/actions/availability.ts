@@ -1,7 +1,7 @@
 "use server";
 
 import { createAdminClient } from "@/lib/db/client";
-import { requireAuth, requireRole } from "@/lib/auth/session";
+import { requireAuth } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 
 export async function upsertAvailability(data: {
@@ -44,6 +44,12 @@ export async function deleteAvailability(id: string) {
   return { success: true };
 }
 
+async function requireBarberOrOwner() {
+  const user = await requireAuth();
+  if (!user.roles.includes("barber") && !user.roles.includes("owner"))
+    redirect("/");
+}
+
 export async function upsertException(data: {
   barberId: string;
   date: string;
@@ -53,7 +59,7 @@ export async function upsertException(data: {
   note?: string;
   id?: string;
 }) {
-  await requireRole("barber");
+  await requireBarberOrOwner();
   const admin = createAdminClient();
   const payload = {
     barber_id: data.barberId,
@@ -75,8 +81,60 @@ export async function upsertException(data: {
 }
 
 export async function deleteException(id: string) {
-  await requireRole("barber");
+  await requireBarberOrOwner();
   const admin = createAdminClient();
   await admin.from("availability_exceptions").delete().eq("id", id);
+  return { success: true };
+}
+
+export async function addVacationPeriod(data: {
+  barberId: string;
+  startDate: string; // "yyyy-MM-dd"
+  endDate: string; // "yyyy-MM-dd"
+}) {
+  await requireBarberOrOwner();
+  const admin = createAdminClient();
+
+  // Generate all dates in range
+  const dates: string[] = [];
+  let cur = new Date(data.startDate + "T00:00:00Z");
+  const end = new Date(data.endDate + "T00:00:00Z");
+  while (cur <= end) {
+    dates.push(cur.toISOString().substring(0, 10));
+    cur = new Date(cur.getTime() + 86400_000);
+  }
+  if (dates.length === 0) return { error: "Plage de dates invalide" };
+
+  // Delete existing exceptions for these dates, then insert fresh
+  await admin
+    .from("availability_exceptions")
+    .delete()
+    .eq("barber_id", data.barberId)
+    .in("date", dates);
+
+  await admin.from("availability_exceptions").insert(
+    dates.map((date) => ({
+      barber_id: data.barberId,
+      date,
+      unavailable_all_day: true,
+    })),
+  );
+
+  return { success: true };
+}
+
+export async function deleteVacationRange(data: {
+  barberId: string;
+  startDate: string;
+  endDate: string;
+}) {
+  await requireBarberOrOwner();
+  const admin = createAdminClient();
+  await admin
+    .from("availability_exceptions")
+    .delete()
+    .eq("barber_id", data.barberId)
+    .gte("date", data.startDate)
+    .lte("date", data.endDate);
   return { success: true };
 }
