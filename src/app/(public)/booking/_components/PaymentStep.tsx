@@ -12,6 +12,10 @@ interface Props {
 export default function PaymentStep({ state, onComplete }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [booking, setBooking] = useState<{
+    id: string;
+    sumup_checkout_id: string | null;
+  } | null>(null);
 
   useEffect(() => {
     const initBooking = async () => {
@@ -35,8 +39,7 @@ export default function PaymentStep({ state, onComplete }: Props) {
         return;
       }
       if (result.booking) {
-        const { id, sumup_checkout_id } = result.booking;
-        onComplete(id, sumup_checkout_id ?? "");
+        setBooking(result.booking);
       }
       setLoading(false);
     };
@@ -103,11 +106,21 @@ export default function PaymentStep({ state, onComplete }: Props) {
         Widget SumUp (intégration en production via SUMUP_API_KEY)
       </div>
       <p
-        className="font-sans text-xs mt-3 text-center"
+        className="font-sans text-xs mt-3 mb-6 text-center"
         style={{ color: "var(--muted-foreground)" }}
       >
         Votre carte ne sera débitée qu&apos;en cas de no-show
       </p>
+      <button
+        onClick={() =>
+          booking && onComplete(booking.id, booking.sumup_checkout_id ?? "")
+        }
+        disabled={!booking}
+        className="w-full py-3.5 rounded-sm font-sans text-sm tracking-widest uppercase transition-opacity hover:opacity-90 disabled:opacity-40"
+        style={{ background: "var(--gold)", color: "var(--charcoal)" }}
+      >
+        Confirmer la réservation
+      </button>
     </div>
   );
 }
