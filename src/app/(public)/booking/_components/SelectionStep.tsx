@@ -367,6 +367,18 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
                                 : undefined,
                             outlineOffset: "-1px",
                           }}
+                          onMouseEnter={(e) => {
+                            if (selectedService?.id !== s.id)
+                              (
+                                e.currentTarget as HTMLElement
+                              ).style.background = "var(--secondary)";
+                          }}
+                          onMouseLeave={(e) => {
+                            if (selectedService?.id !== s.id)
+                              (
+                                e.currentTarget as HTMLElement
+                              ).style.background = "var(--card)";
+                          }}
                         >
                           <div className="flex justify-between items-start gap-4">
                             <div>
@@ -556,6 +568,16 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
                         ? "var(--charcoal)"
                         : "var(--foreground)",
                       fontWeight: isSelected ? 500 : 400,
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!isSelected)
+                        (e.currentTarget as HTMLElement).style.borderColor =
+                          CARD_HOVER_BORDER;
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isSelected)
+                        (e.currentTarget as HTMLElement).style.borderColor =
+                          "var(--border)";
                     }}
                   >
                     {s.start}
