@@ -247,39 +247,64 @@ export default function PlanningSection({
   return (
     <div>
       {barbers.length > 1 && (
-        <div className="flex flex-wrap items-center gap-4 mb-4">
-          {barbers.map((b, i) => (
-            <span
-              key={b.id}
-              className="flex items-center gap-1.5 font-sans text-xs"
-              style={{ color: "var(--muted-foreground)" }}
-            >
-              <span
-                className="w-2 h-2 rounded-full shrink-0"
-                style={{
-                  background: BARBER_PALETTE[i % BARBER_PALETTE.length].main,
-                }}
-              />
-              {b.name}
-            </span>
-          ))}
-          <select
-            className="ml-auto"
-            style={SELECT_STYLE}
-            value={filterBarberId}
-            onChange={(e) => {
-              setFilterBarberId(e.target.value);
-              filterRef.current = e.target.value;
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          <button
+            onClick={() => {
+              setFilterBarberId("");
+              filterRef.current = "";
               loadBookings();
             }}
+            className="flex items-center gap-1.5 font-sans text-xs px-3 py-1.5 rounded-sm transition-all"
+            style={
+              filterBarberId === ""
+                ? {
+                    background: "var(--charcoal)",
+                    color: "oklch(0.982 0.006 85)",
+                    border: "1px solid var(--charcoal)",
+                  }
+                : {
+                    background: "var(--card)",
+                    color: "var(--foreground)",
+                    border: "1px solid var(--border)",
+                  }
+            }
           >
-            <option value="">Tous les coiffeurs</option>
-            {barbers.map((b) => (
-              <option key={b.id} value={b.id}>
+            Tous
+          </button>
+          {barbers.map((b, i) => {
+            const color = BARBER_PALETTE[i % BARBER_PALETTE.length].main;
+            const selected = filterBarberId === b.id;
+            return (
+              <button
+                key={b.id}
+                onClick={() => {
+                  setFilterBarberId(b.id);
+                  filterRef.current = b.id;
+                  loadBookings();
+                }}
+                className="flex items-center gap-1.5 font-sans text-xs px-3 py-1.5 rounded-sm transition-all"
+                style={
+                  selected
+                    ? {
+                        background: color,
+                        color: "var(--charcoal)",
+                        border: `1px solid ${color}`,
+                      }
+                    : {
+                        background: "var(--card)",
+                        color: "var(--foreground)",
+                        border: "1px solid var(--border)",
+                      }
+                }
+              >
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ background: color }}
+                />
                 {b.name}
-              </option>
-            ))}
-          </select>
+              </button>
+            );
+          })}
         </div>
       )}
 
