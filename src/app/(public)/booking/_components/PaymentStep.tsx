@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { createBooking } from "@/actions/booking";
 import type { BookingState } from "@/components/BookingTunnel";
 
@@ -11,71 +11,28 @@ interface Props {
 
 export default function PaymentStep({ state, onComplete }: Props) {
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [booking, setBooking] = useState<{
-    id: string;
-    sumup_checkout_id: string | null;
-  } | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
-  useEffect(() => {
-    const initBooking = async () => {
-      if (
-        !state.salonId ||
-        !state.barberId ||
-        !state.serviceId ||
-        !state.startAt
-      )
-        return;
-      const result = await createBooking({
-        salonId: state.salonId,
-        barberId: state.barberId,
-        serviceId: state.serviceId,
-        startAt: state.startAt,
-        guestEmail: state.guestEmail,
-      });
-      if (result.error) {
-        setError(result.error);
-        setLoading(false);
-        return;
-      }
-      if (result.booking) {
-        setBooking(result.booking);
-      }
-      setLoading(false);
-    };
-    initBooking();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="py-12 text-center">
-        <p
-          className="font-sans text-sm"
-          style={{ color: "var(--muted-foreground)" }}
-        >
-          Préparation du paiement…
-        </p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="py-8 text-center">
-        <p
-          className="font-sans text-sm mb-3"
-          style={{ color: "var(--destructive)" }}
-        >
-          {error}
-        </p>
-        <p
-          className="font-sans text-sm"
-          style={{ color: "var(--muted-foreground)" }}
-        >
-          Veuillez réessayer ou choisir un autre créneau.
-        </p>
-      </div>
-    );
+  async function handleConfirm() {
+    if (!state.salonId || !state.barberId || !state.serviceId || !state.startAt)
+      return;
+    setConfirming(true);
+    setError(null);
+    const result = await createBooking({
+      salonId: state.salonId,
+      barberId: state.barberId,
+      serviceId: state.serviceId,
+      startAt: state.startAt,
+      guestEmail: state.guestEmail,
+    });
+    if (result.error) {
+      setError(result.error);
+      setConfirming(false);
+      return;
+    }
+    if (result.booking) {
+      onComplete(result.booking.id, result.booking.sumup_checkout_id ?? "");
+    }
   }
 
   return (
@@ -111,15 +68,21 @@ export default function PaymentStep({ state, onComplete }: Props) {
       >
         Votre carte ne sera débitée qu&apos;en cas de no-show
       </p>
+      {error && (
+        <p
+          className="font-sans text-sm mb-4 text-center"
+          style={{ color: "var(--destructive)" }}
+        >
+          {error}
+        </p>
+      )}
       <button
-        onClick={() =>
-          booking && onComplete(booking.id, booking.sumup_checkout_id ?? "")
-        }
-        disabled={!booking}
+        onClick={handleConfirm}
+        disabled={confirming}
         className="w-full py-3.5 rounded-sm font-sans text-sm tracking-widest uppercase transition-opacity hover:opacity-90 disabled:opacity-40"
         style={{ background: "var(--gold)", color: "var(--charcoal)" }}
       >
-        Confirmer la réservation
+        {confirming ? "Confirmation…" : "Confirmer la réservation"}
       </button>
     </div>
   );
