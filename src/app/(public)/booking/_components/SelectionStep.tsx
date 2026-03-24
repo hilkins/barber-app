@@ -369,15 +369,13 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
                           }}
                           onMouseEnter={(e) => {
                             if (selectedService?.id !== s.id)
-                              (
-                                e.currentTarget as HTMLElement
-                              ).style.background = "var(--secondary)";
+                              (e.currentTarget as HTMLElement).style.outline =
+                                `1px solid ${CARD_HOVER_BORDER}`;
                           }}
                           onMouseLeave={(e) => {
                             if (selectedService?.id !== s.id)
-                              (
-                                e.currentTarget as HTMLElement
-                              ).style.background = "var(--card)";
+                              (e.currentTarget as HTMLElement).style.outline =
+                                "none";
                           }}
                         >
                           <div className="flex justify-between items-start gap-4">
