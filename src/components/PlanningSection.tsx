@@ -13,6 +13,12 @@ import BookingModal from "@/components/calendar/BookingModal";
 import { currentMondayStr, bookingToEvent } from "@/components/calendar/utils";
 import type { Booking } from "@/components/calendar/types";
 
+interface ClientResult {
+  id: string;
+  full_name: string | null;
+  email: string;
+}
+
 // Warm palette for per-barber color coding
 const BARBER_PALETTE = [
   {
@@ -95,6 +101,10 @@ export default function PlanningSection({
     serviceId: "",
     clientEmail: "",
   });
+  const [clientSearch, setClientSearch] = useState("");
+  const [clientResults, setClientResults] = useState<ClientResult[]>([]);
+  const [showClientDropdown, setShowClientDropdown] = useState(false);
+  const clientSearchRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const calendarRef = useRef<any>(null);
@@ -177,6 +187,33 @@ export default function PlanningSection({
     });
   }
 
+  function handleClientSearchChange(value: string) {
+    setClientSearch(value);
+    setNewForm((f) => ({ ...f, clientEmail: value }));
+    setShowClientDropdown(true);
+    if (clientSearchRef.current) clearTimeout(clientSearchRef.current);
+    if (value.length < 2) {
+      setClientResults([]);
+      return;
+    }
+    clientSearchRef.current = setTimeout(async () => {
+      const res = await fetch(
+        `/api/clients/search?q=${encodeURIComponent(value)}`,
+      );
+      const data = await res.json();
+      setClientResults(data);
+    }, 250);
+  }
+
+  function selectClient(client: ClientResult) {
+    setClientSearch(
+      client.full_name ? `${client.full_name} <${client.email}>` : client.email,
+    );
+    setNewForm((f) => ({ ...f, clientEmail: client.email }));
+    setClientResults([]);
+    setShowClientDropdown(false);
+  }
+
   function handleCreateBooking() {
     if (
       !newSlot ||
@@ -200,6 +237,8 @@ export default function PlanningSection({
       } else {
         toast.success("Rendez-vous créé");
         setNewSlot(null);
+        setClientSearch("");
+        setClientResults([]);
         loadBookings();
       }
     });
@@ -260,7 +299,11 @@ export default function PlanningSection({
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: "oklch(0.165 0.005 85 / 0.5)" }}
-          onClick={() => setNewSlot(null)}
+          onClick={() => {
+            setNewSlot(null);
+            setClientSearch("");
+            setClientResults([]);
+          }}
         >
           <div
             className="w-full max-w-sm"
@@ -280,7 +323,11 @@ export default function PlanningSection({
                 Nouveau rendez-vous
               </p>
               <button
-                onClick={() => setNewSlot(null)}
+                onClick={() => {
+                  setNewSlot(null);
+                  setClientSearch("");
+                  setClientResults([]);
+                }}
                 className="transition-opacity hover:opacity-60"
                 style={{
                   color: "var(--muted-foreground)",
@@ -349,22 +396,57 @@ export default function PlanningSection({
                 </select>
               </div>
 
-              <div>
+              <div className="relative">
                 <label
                   className="block font-sans text-xs tracking-widest uppercase mb-1"
                   style={{ color: "var(--muted-foreground)" }}
                 >
-                  Email client
+                  Client
                 </label>
                 <input
-                  type="email"
-                  placeholder="client@example.com"
-                  value={newForm.clientEmail}
-                  onChange={(e) =>
-                    setNewForm((f) => ({ ...f, clientEmail: e.target.value }))
+                  type="text"
+                  placeholder="Rechercher par nom ou email…"
+                  value={clientSearch}
+                  onChange={(e) => handleClientSearchChange(e.target.value)}
+                  onFocus={() =>
+                    clientResults.length > 0 && setShowClientDropdown(true)
+                  }
+                  onBlur={() =>
+                    setTimeout(() => setShowClientDropdown(false), 150)
                   }
                   style={INPUT_STYLE}
+                  autoComplete="off"
                 />
+                {showClientDropdown && clientResults.length > 0 && (
+                  <div
+                    className="absolute z-10 w-full mt-0.5 shadow-md"
+                    style={{
+                      background: "var(--card)",
+                      border: "1px solid var(--border)",
+                      borderRadius: "2px",
+                    }}
+                  >
+                    {clientResults.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onMouseDown={() => selectClient(c)}
+                        className="w-full text-left px-3 py-2 font-sans text-sm transition-colors hover:bg-muted"
+                        style={{ color: "var(--foreground)" }}
+                      >
+                        {c.full_name && (
+                          <span className="font-medium">{c.full_name}</span>
+                        )}
+                        <span
+                          className="ml-1 text-xs"
+                          style={{ color: "var(--muted-foreground)" }}
+                        >
+                          {c.email}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
