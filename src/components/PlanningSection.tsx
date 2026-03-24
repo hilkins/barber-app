@@ -161,6 +161,8 @@ export default function PlanningSection({
           2,
           "0",
         );
+        const clickedAt = new Date(`${date}T${h}:${m}:00`);
+        if (clickedAt < new Date()) return;
         setNewForm({
           barberId: filterBarberId || barbers[0]?.id || "",
           serviceId: services[0]?.id ?? "",
