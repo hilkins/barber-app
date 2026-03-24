@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createClient } from "@supabase/supabase-js";
 import SelectionStep from "@/app/(public)/booking/_components/SelectionStep";
 import AuthStep from "@/app/(public)/booking/_components/AuthStep";
 import PaymentStep from "@/app/(public)/booking/_components/PaymentStep";
@@ -72,9 +73,17 @@ export default function BookingTunnel({ salonId }: Props) {
       {!state.bookingId && step === 1 && (
         <SelectionStep
           salonId={salonId}
-          onSelect={(sel) => {
+          onSelect={async (sel) => {
             update(sel);
-            next();
+            // Skip auth step if user is already logged in
+            const supabase = createClient(
+              process.env.NEXT_PUBLIC_SUPABASE_URL!,
+              process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+            );
+            const {
+              data: { session },
+            } = await supabase.auth.getSession();
+            setStep(session ? 3 : 2);
           }}
         />
       )}
