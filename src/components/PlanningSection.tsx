@@ -145,9 +145,11 @@ export default function PlanningSection({
     const dateElements = calendarWrapperRef.current.querySelectorAll(
       ".sx__week-grid__date",
     );
+    const timeGridDays =
+      calendarWrapperRef.current.querySelectorAll(".sx__time-grid-day");
     const weekStart = new Date(rangeRef.current + "T00:00:00");
 
-    dateElements.forEach((dateEl, i) => {
+    dateElements.forEach((_, i) => {
       const colDate = new Date(weekStart);
       colDate.setDate(colDate.getDate() + i);
       const colDateStr = colDate.toLocaleDateString("en-CA");
@@ -155,12 +157,10 @@ export default function PlanningSection({
       const isPast = colDateStr < nowDateStr;
       const isToday = colDateStr === nowDateStr;
 
-      const timeGridDay = dateEl.querySelector(".sx__time-grid-day");
+      const timeGridDay = timeGridDays[i] as HTMLElement | undefined;
       if (!timeGridDay) return;
 
-      const existing = (timeGridDay as HTMLElement).querySelector(
-        ".sx-past-overlay",
-      );
+      const existing = timeGridDay.querySelector(".sx-past-overlay");
       if (existing) existing.remove();
 
       if (!isPast && !isToday) return;
@@ -168,8 +168,8 @@ export default function PlanningSection({
       const overlay = document.createElement("div");
       overlay.className = "sx-past-overlay";
       const h = isPast ? "100%" : `${todayPercent}%`;
-      overlay.style.cssText = `position:absolute;top:0;left:0;right:0;height:${h};background:rgba(0,0,0,0.10);pointer-events:none;z-index:0;`;
-      (timeGridDay as HTMLElement).appendChild(overlay);
+      overlay.style.cssText = `position:absolute;top:0;left:0;right:0;height:${h};background:rgba(0,0,0,0.06);pointer-events:none;z-index:999;`;
+      timeGridDay.appendChild(overlay);
     });
   }
 
