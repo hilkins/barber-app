@@ -8,7 +8,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
 import { getWeekBookings } from "@/actions/booking";
-import { createAdminBooking } from "@/actions/admin";
+import { createAdminBooking, getBarberDayBookings } from "@/actions/admin";
 import BookingModal from "@/components/calendar/BookingModal";
 import { currentMondayStr, bookingToEvent } from "@/components/calendar/utils";
 import type { Booking } from "@/components/calendar/types";
@@ -101,6 +101,9 @@ export default function PlanningSection({
     serviceId: "",
     clientEmail: "",
   });
+  const [dayBookings, setDayBookings] = useState<
+    { start_at: string; end_at: string }[]
+  >([]);
   const [clientSearch, setClientSearch] = useState("");
   const [clientResults, setClientResults] = useState<ClientResult[]>([]);
   const [showClientDropdown, setShowClientDropdown] = useState(false);
@@ -173,6 +176,14 @@ export default function PlanningSection({
     if (!calendarApp) return;
     loadBookings();
   }, [calendarApp]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!newSlot || !newForm.barberId) {
+      setDayBookings([]);
+      return;
+    }
+    getBarberDayBookings(newForm.barberId, newSlot.date).then(setDayBookings);
+  }, [newSlot, newForm.barberId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleBookingAction(action: () => Promise<any>, msg: string) {
     startTransition(async () => {
@@ -413,11 +424,24 @@ export default function PlanningSection({
                   }
                 >
                   <option value="">Choisir une prestation</option>
-                  {services.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.duration_min} min)
-                    </option>
-                  ))}
+                  {services
+                    .filter((s) => {
+                      if (!newSlot) return true;
+                      const slotStart = new Date(
+                        `${newSlot.date}T${newSlot.time}:00`,
+                      ).getTime();
+                      const slotEnd = slotStart + s.duration_min * 60 * 1000;
+                      return !dayBookings.some((b) => {
+                        const bStart = new Date(b.start_at).getTime();
+                        const bEnd = new Date(b.end_at).getTime();
+                        return slotStart < bEnd && slotEnd > bStart;
+                      });
+                    })
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.duration_min} min)
+                      </option>
+                    ))}
                 </select>
               </div>
 

@@ -200,6 +200,25 @@ export async function createAdminBooking(data: {
   return { success: true };
 }
 
+export async function getBarberDayBookings(
+  barberId: string,
+  date: string, // YYYY-MM-DD in local time (Europe/Paris)
+) {
+  await requireRole("owner");
+  const admin = createAdminClient();
+  // Build day range in UTC from Europe/Paris midnight boundaries
+  const dayStart = new Date(`${date}T00:00:00+01:00`);
+  const dayEnd = new Date(`${date}T23:59:59+01:00`);
+  const { data } = await admin
+    .from("bookings")
+    .select("start_at, end_at")
+    .eq("barber_id", barberId)
+    .in("status", ["pending", "confirmed"])
+    .gte("start_at", dayStart.toISOString())
+    .lte("start_at", dayEnd.toISOString());
+  return data ?? [];
+}
+
 export async function upsertSalonSettings(data: {
   id: string;
   name?: string;
