@@ -357,19 +357,42 @@ export default function PlanningSection({
                   >
                     Coiffeur
                   </label>
-                  <select
-                    style={{ ...SELECT_STYLE, width: "100%" }}
-                    value={newForm.barberId}
-                    onChange={(e) =>
-                      setNewForm((f) => ({ ...f, barberId: e.target.value }))
-                    }
-                  >
-                    {barbers.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex flex-wrap gap-2">
+                    {barbers.map((b, i) => {
+                      const color =
+                        BARBER_PALETTE[i % BARBER_PALETTE.length].main;
+                      const selected = newForm.barberId === b.id;
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() =>
+                            setNewForm((f) => ({ ...f, barberId: b.id }))
+                          }
+                          className="flex items-center gap-1.5 font-sans text-sm px-3 py-1.5 rounded-sm transition-all"
+                          style={
+                            selected
+                              ? {
+                                  background: color,
+                                  color: "var(--charcoal)",
+                                  border: `1px solid ${color}`,
+                                }
+                              : {
+                                  background: "var(--background)",
+                                  color: "var(--foreground)",
+                                  border: "1px solid var(--border)",
+                                }
+                          }
+                        >
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ background: color }}
+                          />
+                          {b.name}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
