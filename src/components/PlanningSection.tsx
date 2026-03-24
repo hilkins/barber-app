@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useNextCalendarApp, ScheduleXCalendar } from "@schedule-x/react";
 import { createViewWeek, createViewDay } from "@schedule-x/calendar";
+import { createCurrentTimePlugin } from "@schedule-x/current-time";
 import "@schedule-x/theme-default/dist/index.css";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -111,6 +112,7 @@ export default function PlanningSection({
   const [isPending, startTransition] = useTransition();
 
   const calendarRef = useRef<any>(null);
+  const calendarWrapperRef = useRef<HTMLDivElement>(null);
   const rangeRef = useRef<string>(currentMondayStr());
   const filterRef = useRef(filterBarberId);
   filterRef.current = filterBarberId;
@@ -124,6 +126,52 @@ export default function PlanningSection({
       },
     ]),
   );
+
+  function updatePastOverlays() {
+    if (!calendarWrapperRef.current) return;
+    const now = new Date();
+    const nowDateStr = now.toLocaleDateString("en-CA"); // YYYY-MM-DD local
+    const DAY_START_MIN = 9 * 60;
+    const DAY_END_MIN = 20 * 60;
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const todayPercent = Math.min(
+      100,
+      Math.max(
+        0,
+        ((nowMin - DAY_START_MIN) / (DAY_END_MIN - DAY_START_MIN)) * 100,
+      ),
+    );
+
+    const dateElements = calendarWrapperRef.current.querySelectorAll(
+      ".sx__week-grid__date",
+    );
+    const weekStart = new Date(rangeRef.current + "T00:00:00");
+
+    dateElements.forEach((dateEl, i) => {
+      const colDate = new Date(weekStart);
+      colDate.setDate(colDate.getDate() + i);
+      const colDateStr = colDate.toLocaleDateString("en-CA");
+
+      const isPast = colDateStr < nowDateStr;
+      const isToday = colDateStr === nowDateStr;
+
+      const timeGridDay = dateEl.querySelector(".sx__time-grid-day");
+      if (!timeGridDay) return;
+
+      const existing = (timeGridDay as HTMLElement).querySelector(
+        ".sx-past-overlay",
+      );
+      if (existing) existing.remove();
+
+      if (!isPast && !isToday) return;
+
+      const overlay = document.createElement("div");
+      overlay.className = "sx-past-overlay";
+      const h = isPast ? "100%" : `${todayPercent}%`;
+      overlay.style.cssText = `position:absolute;top:0;left:0;right:0;height:${h};background:rgba(0,0,0,0.04);pointer-events:none;z-index:0;`;
+      (timeGridDay as HTMLElement).appendChild(overlay);
+    });
+  }
 
   async function loadBookings() {
     if (!calendarRef.current) return;
@@ -146,10 +194,12 @@ export default function PlanningSection({
     timezone: "Europe/Paris",
     calendars: calendarsConfig,
     dayBoundaries: { start: "09:00", end: "20:00" },
+    plugins: [createCurrentTimePlugin({ fullWeekWidth: true })],
     callbacks: {
       onRangeUpdate: (range: any) => {
         rangeRef.current = range.start.toPlainDate().toString();
         loadBookings();
+        setTimeout(updatePastOverlays, 100);
       },
       onEventClick: (event: any) => {
         if (event._booking) setSelectedBooking(event._booking as Booking);
@@ -177,7 +227,16 @@ export default function PlanningSection({
     calendarRef.current = calendarApp;
     if (!calendarApp) return;
     loadBookings();
+    // Give schedule-x a tick to paint the DOM before overlaying
+    const t = setTimeout(updatePastOverlays, 100);
+    return () => clearTimeout(t);
   }, [calendarApp]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    // Refresh overlay every minute so today's grey area advances with time
+    const id = setInterval(updatePastOverlays, 60_000);
+    return () => clearInterval(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!newSlot || !newForm.barberId) {
@@ -258,7 +317,7 @@ export default function PlanningSection({
   }
 
   return (
-    <div>
+    <div ref={calendarWrapperRef}>
       {barbers.length > 1 && (
         <div className="flex flex-wrap items-center gap-2 mb-4">
           <button
