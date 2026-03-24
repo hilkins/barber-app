@@ -1,15 +1,16 @@
 "use client";
 
 import { useTransition, useState } from "react";
-import Link from "next/link";
 import { toast } from "sonner";
-import { upsertBarber } from "@/actions/admin";
+import { upsertBarber, deleteBarber, setBarberServices } from "@/actions/admin";
 import { upsertAvailability, deleteAvailability } from "@/actions/availability";
 
 type Barber = {
   id: string;
   bio: string | null;
   is_active: boolean;
+  user_id: string;
+  salon_id: string;
   users: {
     full_name: string | null;
     email: string;
@@ -35,6 +36,8 @@ type Props = {
   barbers: Barber[];
   nonBarberUsers: NonBarberUser[];
   availabilitiesByBarber: Record<string, Availability[]>;
+  allServices: { id: string; name: string }[];
+  assignedServicesByBarber: Record<string, string[]>;
 };
 
 type AddFormState = {
@@ -68,11 +71,14 @@ export default function BarbersSection({
   barbers,
   nonBarberUsers,
   availabilitiesByBarber,
+  allServices,
+  assignedServicesByBarber,
 }: Props) {
   const [isPending, startTransition] = useTransition();
   const [showAddForm, setShowAddForm] = useState(false);
   const [addForm, setAddForm] = useState<AddFormState>(defaultAddForm);
   const [expandedBarberId, setExpandedBarberId] = useState<string | null>(null);
+  const [editingBarberId, setEditingBarberId] = useState<string | null>(null);
 
   function handleAddFormChange(field: keyof AddFormState, value: string) {
     setAddForm((prev) => ({ ...prev, [field]: value }));
@@ -297,8 +303,10 @@ export default function BarbersSection({
                 >
                   Disponibilités
                 </button>
-                <Link
-                  href={`/admin/barbers/${b.id}`}
+                <button
+                  onClick={() =>
+                    setEditingBarberId(editingBarberId === b.id ? null : b.id)
+                  }
                   className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
                   style={{
                     border: "1px solid var(--border)",
@@ -306,7 +314,7 @@ export default function BarbersSection({
                   }}
                 >
                   Modifier
-                </Link>
+                </button>
               </div>
             </div>
 
@@ -315,6 +323,16 @@ export default function BarbersSection({
               <BarberAvailabilitiesPanel
                 barberId={b.id}
                 initialAvailabilities={availabilitiesByBarber[b.id] ?? []}
+              />
+            )}
+
+            {/* Inline edit panel */}
+            {editingBarberId === b.id && (
+              <BarberInlineEditPanel
+                barber={b}
+                allServices={allServices}
+                initialAssignedIds={assignedServicesByBarber[b.id] ?? []}
+                onClose={() => setEditingBarberId(null)}
               />
             )}
           </div>
@@ -619,6 +637,187 @@ function BarberAvailabilitiesPanel({
           </button>
         )
       )}
+    </div>
+  );
+}
+
+function BarberInlineEditPanel({
+  barber,
+  allServices,
+  initialAssignedIds,
+  onClose,
+}: {
+  barber: Barber;
+  allServices: { id: string; name: string }[];
+  initialAssignedIds: string[];
+  onClose: () => void;
+}) {
+  const [isPending, startTransition] = useTransition();
+  const [bio, setBio] = useState(barber.bio ?? "");
+  const [isActive, setIsActive] = useState(barber.is_active);
+  const [selected, setSelected] = useState<Set<string>>(
+    new Set(initialAssignedIds),
+  );
+
+  function toggle(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
+
+  function handleSave() {
+    startTransition(async () => {
+      const [profileRes, servicesRes] = await Promise.all([
+        upsertBarber({
+          id: barber.id,
+          userId: barber.user_id,
+          salonId: barber.salon_id,
+          bio: bio.trim() || undefined,
+          isActive,
+        }),
+        setBarberServices(barber.id, Array.from(selected)),
+      ]);
+      if (profileRes.success && servicesRes.success) {
+        toast.success("Coiffeur mis à jour.");
+        onClose();
+      } else {
+        toast.error("Erreur lors de la mise à jour.");
+      }
+    });
+  }
+
+  function handleDelete() {
+    if (!confirm("Supprimer ce coiffeur ? Cette action est irréversible."))
+      return;
+    startTransition(async () => {
+      const res = await deleteBarber(barber.id);
+      if (res.success) {
+        toast.success("Coiffeur supprimé.");
+        onClose();
+      } else {
+        toast.error("Erreur lors de la suppression.");
+      }
+    });
+  }
+
+  return (
+    <div
+      style={{
+        borderTop: "1px solid var(--border)",
+        padding: "1rem 1rem 1rem 1.5rem",
+        background: "var(--secondary)",
+      }}
+    >
+      <div
+        className="font-sans text-xs tracking-widest uppercase mb-3"
+        style={{ color: "var(--muted-foreground)" }}
+      >
+        Modifier le coiffeur
+      </div>
+
+      <div className="space-y-4 max-w-md">
+        <div>
+          <label
+            className="block font-sans text-xs tracking-widest uppercase mb-1"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            Bio
+          </label>
+          <textarea
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+            disabled={isPending}
+            rows={3}
+            placeholder="Présentation du coiffeur…"
+            className="w-full font-sans text-sm px-3 py-2"
+            style={inputStyle}
+          />
+        </div>
+
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={isActive}
+            onChange={(e) => setIsActive(e.target.checked)}
+            disabled={isPending}
+            className="h-4 w-4"
+          />
+          <span
+            className="font-sans text-xs tracking-widest uppercase"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            Actif
+          </span>
+        </label>
+
+        {allServices.length > 0 && (
+          <div className="space-y-2">
+            <div
+              className="font-sans text-xs tracking-widest uppercase"
+              style={{ color: "var(--muted-foreground)" }}
+            >
+              Prestations proposées
+            </div>
+            <div className="space-y-1.5">
+              {allServices.map((s) => (
+                <label
+                  key={s.id}
+                  className="flex items-center gap-2 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selected.has(s.id)}
+                    onChange={() => toggle(s.id)}
+                    disabled={isPending}
+                    className="h-4 w-4"
+                  />
+                  <span
+                    className="font-sans text-sm"
+                    style={{ color: "var(--foreground)" }}
+                  >
+                    {s.name}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center gap-3 pt-1">
+          <button
+            onClick={handleSave}
+            disabled={isPending}
+            className="font-sans text-xs tracking-widest uppercase px-5 py-2 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+            style={{ background: "var(--charcoal)", color: "#fff" }}
+          >
+            {isPending ? "En cours…" : "Enregistrer"}
+          </button>
+          <button
+            onClick={onClose}
+            disabled={isPending}
+            className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+            style={{
+              border: "1px solid var(--border)",
+              color: "var(--foreground)",
+            }}
+          >
+            Annuler
+          </button>
+          <button
+            onClick={handleDelete}
+            disabled={isPending}
+            className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50 ml-auto"
+            style={{
+              border: "1px solid var(--destructive)",
+              color: "var(--destructive)",
+            }}
+          >
+            Supprimer
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

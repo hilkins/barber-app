@@ -49,6 +49,7 @@ export default async function AdminDashboard({
       { data: allUsers },
       { data: rewards },
       { data: allAvailabilities },
+      { data: allBarberServices },
     ] = await Promise.all([
       admin.from("bookings").select("*", { count: "exact", head: true }),
       admin.from("users").select("*", { count: "exact", head: true }),
@@ -66,6 +67,7 @@ export default async function AdminDashboard({
         .from("availabilities")
         .select("id, barber_id, day_of_week, start_time, end_time")
         .order("day_of_week"),
+      admin.from("barber_services").select("barber_id, service_id"),
     ]);
 
     const barberUserIds = new Set((barbers ?? []).map((b: any) => b.user_id));
@@ -75,6 +77,13 @@ export default async function AdminDashboard({
       if (!availabilitiesByBarber[a.barber_id])
         availabilitiesByBarber[a.barber_id] = [];
       availabilitiesByBarber[a.barber_id].push(a);
+    }
+
+    const assignedServicesByBarber: Record<string, string[]> = {};
+    for (const bs of allBarberServices ?? []) {
+      if (!assignedServicesByBarber[bs.barber_id])
+        assignedServicesByBarber[bs.barber_id] = [];
+      assignedServicesByBarber[bs.barber_id].push(bs.service_id);
     }
 
     ownerData = {
@@ -96,6 +105,7 @@ export default async function AdminDashboard({
         cancellation_window_hours: salon?.cancellation_window_hours ?? 24,
       },
       availabilitiesByBarber,
+      assignedServicesByBarber,
     };
   }
 
