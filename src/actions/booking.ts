@@ -45,6 +45,17 @@ export async function createBooking(
   const startAt = new Date(parsed.data.startAt);
   const endAt = addMinutes(startAt, service.duration_min);
 
+  // Guard: reject if the slot is already taken
+  const { data: conflicts } = await admin
+    .from("bookings")
+    .select("id")
+    .eq("barber_id", parsed.data.barberId)
+    .in("status", ["pending", "confirmed"])
+    .lt("start_at", endAt.toISOString())
+    .gt("end_at", startAt.toISOString())
+    .limit(1);
+  if (conflicts && conflicts.length > 0) return { error: "Créneau déjà pris" };
+
   // Create SumUp checkout first (before inserting booking)
   // Skip when SUMUP_API_KEY is not configured (local dev / sandbox)
   const tempRef = `booking_${Date.now()}`;

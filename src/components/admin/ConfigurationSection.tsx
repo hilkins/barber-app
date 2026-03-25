@@ -9,7 +9,6 @@ import SettingsSection from "./SettingsSection";
 type Props = {
   salonId: string;
   barbers: any[];
-  nonBarberUsers: any[];
   services: any[];
   rewards: any[];
   salon: any;
@@ -28,7 +27,6 @@ const TABS = [
 export default function ConfigurationSection({
   salonId,
   barbers,
-  nonBarberUsers,
   services,
   rewards,
   salon,
@@ -68,7 +66,6 @@ export default function ConfigurationSection({
         <BarbersSection
           salonId={salonId}
           barbers={barbers}
-          nonBarberUsers={nonBarberUsers}
           allServices={services.map((s: any) => ({ id: s.id, name: s.name }))}
           assignedServicesByBarber={assignedServicesByBarber}
           availabilitiesByBarber={availabilitiesByBarber}

@@ -1,20 +1,20 @@
 # Miscellaneous
 
 - [x] Vacation system: Make barber unavailable during certain datetime range
-- [ ] Add a client list tab ? Display relevant informations, like fidelity etc. notes ?
-- [ ] Barber shouldn't be mixed up with client. When you add new barber it shouldn't be added from client list
-- [ ] Add any barber choice
+- [x] Add a client list tab ? Display relevant informations, like fidelity etc. notes ?
+- [x] Barber shouldn't be mixed up with client. When you add new barber it shouldn't be added from client list
 
 # Booking
 
 - [x] Missing hover on service and timeslot selection
 - [x] Ask for authentication even tough I'm already logged in
+- [x] Add any barber choice
 
 # Planning
 
 - [x] When adding a new appointment from planning, add a smart input where it search the client list
 - [x] Better Barber selector
-- [ ] Can schedule-x have a different left bar and background color for appointments ?
+- [x] Can schedule-x have a different left bar and background color for appointments ?
 - [x] We can currently add overlapping appointment for the same barber, fix please.
 
 

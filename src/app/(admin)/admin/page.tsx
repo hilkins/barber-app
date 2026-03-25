@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/db/client";
 import { requireAuth } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import AdminTabs from "@/components/admin/AdminTabs";
+import type { ClientRow } from "@/components/admin/ClientsSection";
 
 export default async function AdminDashboard({
   searchParams,
@@ -46,7 +47,6 @@ export default async function AdminDashboard({
       { count: totalBookings },
       { count: totalClients },
       { count: activeBarbers },
-      { data: allUsers },
       { data: rewards },
       { data: allAvailabilities },
       { data: allBarberServices },
@@ -58,7 +58,6 @@ export default async function AdminDashboard({
         .from("barbers")
         .select("*", { count: "exact", head: true })
         .eq("is_active", true),
-      admin.from("users").select("id, email, full_name"),
       admin
         .from("loyalty_rewards")
         .select("id, stamps_required, reward_description, is_active")
@@ -75,8 +74,6 @@ export default async function AdminDashboard({
         .eq("unavailable_all_day", true)
         .order("date"),
     ]);
-
-    const barberUserIds = new Set((barbers ?? []).map((b: any) => b.user_id));
 
     const availabilitiesByBarber: Record<string, any[]> = {};
     for (const a of allAvailabilities ?? []) {
@@ -100,6 +97,36 @@ export default async function AdminDashboard({
       exceptionsByBarber[ex.barber_id].push({ id: ex.id, date: ex.date });
     }
 
+    // Client list with loyalty + booking stats
+    const { data: rawClients } = await admin
+      .from("users")
+      .select(
+        "id, full_name, email, phone, created_at, loyalty_cards(stamp_count), bookings(status, start_at)",
+      )
+      .not("roles", "cs", '["barber"]')
+      .not("roles", "cs", '["owner"]')
+      .order("created_at", { ascending: false });
+
+    const clients: ClientRow[] = (rawClients ?? []).map((u: any) => {
+      const completedBookings = (u.bookings ?? []).filter(
+        (b: any) => b.status === "completed",
+      );
+      const lastBooking = completedBookings.sort(
+        (a: any, b: any) =>
+          new Date(b.start_at).getTime() - new Date(a.start_at).getTime(),
+      )[0];
+      return {
+        id: u.id,
+        full_name: u.full_name,
+        email: u.email,
+        phone: u.phone,
+        created_at: u.created_at,
+        stamp_count: u.loyalty_cards?.[0]?.stamp_count ?? 0,
+        completed_bookings: completedBookings.length,
+        last_booking_at: lastBooking?.start_at ?? null,
+      };
+    });
+
     ownerData = {
       stats: {
         totalBookings: totalBookings ?? 0,
@@ -107,9 +134,7 @@ export default async function AdminDashboard({
         activeBarbers: activeBarbers ?? 0,
       },
       salonId,
-      nonBarberUsers: (allUsers ?? []).filter(
-        (u: any) => !barberUserIds.has(u.id),
-      ) as any[],
+      clients,
       rewards: (rewards ?? []) as any[],
       salon: {
         id: salonId,

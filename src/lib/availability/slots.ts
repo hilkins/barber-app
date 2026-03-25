@@ -1,4 +1,7 @@
 import { parseISO, isBefore } from "date-fns";
+import { Temporal } from "temporal-polyfill";
+
+const SALON_TZ = "Europe/Paris";
 
 interface Availability {
   day_of_week: number;
@@ -60,17 +63,19 @@ export function generateSlots({
   const endTime = exception?.end_time ?? avail.end_time;
   const startMin = timeToMinutes(startTime);
   const endMin = timeToMinutes(endTime);
-  // Base UTC timestamp for the date (midnight UTC)
-  const baseUTC = Date.UTC(
-    date.getUTCFullYear(),
-    date.getUTCMonth(),
-    date.getUTCDate(),
-  );
+  // Base timestamp: midnight in the salon's timezone (Europe/Paris).
+  // Using Temporal ensures this is always correct regardless of server timezone.
+  const baseMs =
+    Temporal.PlainDate.from(dateStr).toZonedDateTime(
+      SALON_TZ,
+    ).epochMilliseconds;
   const slots: Slot[] = [];
+  const now = new Date();
   const STEP = 15; // slot grid granularity in minutes
   for (let cur = startMin; cur + serviceDurationMin <= endMin; cur += STEP) {
-    const slotStart = new Date(baseUTC + cur * 60 * 1000);
-    const slotEnd = new Date(baseUTC + (cur + serviceDurationMin) * 60 * 1000);
+    const slotStart = new Date(baseMs + cur * 60 * 1000);
+    if (!isBefore(now, slotStart)) continue; // skip past slots
+    const slotEnd = new Date(baseMs + (cur + serviceDurationMin) * 60 * 1000);
     const hasConflict = existingBookings.some((b) => {
       const bStart = parseISO(b.start_at);
       const bEnd = parseISO(b.end_at);

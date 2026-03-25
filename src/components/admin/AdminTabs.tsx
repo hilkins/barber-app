@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic";
 import ConfigurationSection from "./ConfigurationSection";
 import StatsSection from "./StatsSection";
+import ClientsSection from "./ClientsSection";
+import type { ClientRow } from "./ClientsSection";
 
 const PlanningSection = dynamic(() => import("@/components/PlanningSection"), {
   ssr: false,
@@ -19,7 +21,7 @@ const PlanningSection = dynamic(() => import("@/components/PlanningSection"), {
 interface OwnerData {
   stats: { totalBookings: number; totalClients: number; activeBarbers: number };
   salonId: string;
-  nonBarberUsers: any[];
+  clients: ClientRow[];
   rewards: any[];
   salon: any;
   availabilitiesByBarber: Record<string, any[]>;
@@ -54,7 +56,6 @@ export default function AdminTabs({
         <ConfigurationSection
           salonId={ownerData.salonId}
           barbers={barbers}
-          nonBarberUsers={ownerData.nonBarberUsers}
           services={services}
           rewards={ownerData.rewards}
           salon={ownerData.salon}
@@ -64,6 +65,9 @@ export default function AdminTabs({
         />
       )}
       {tab === "stats" && ownerData && <StatsSection stats={ownerData.stats} />}
+      {tab === "clients" && ownerData && (
+        <ClientsSection clients={ownerData.clients} />
+      )}
     </div>
   );
 }

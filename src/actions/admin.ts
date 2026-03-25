@@ -4,6 +4,69 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/db/client";
 import { requireRole } from "@/lib/auth/session";
 
+export async function inviteBarber(data: {
+  name: string;
+  email: string;
+  bio?: string;
+  salonId: string;
+}) {
+  await requireRole("owner");
+  const admin = createAdminClient();
+
+  // Check if a user with this email already exists
+  const { data: existing } = await admin
+    .from("users")
+    .select("id, roles")
+    .eq("email", data.email)
+    .maybeSingle();
+
+  let userId: string;
+
+  if (existing) {
+    userId = existing.id;
+    if (!existing.roles.includes("barber")) {
+      await admin
+        .from("users")
+        .update({ roles: [...existing.roles, "barber"], full_name: data.name })
+        .eq("id", existing.id);
+    }
+  } else {
+    // Invite via Supabase Auth (sends invite email)
+    const { data: invited, error: inviteErr } =
+      await admin.auth.admin.inviteUserByEmail(data.email, {
+        data: { full_name: data.name },
+      });
+    if (inviteErr || !invited.user)
+      return { error: inviteErr?.message ?? "Invitation échouée" };
+    userId = invited.user.id;
+    // Create user profile row (no trigger in this project)
+    await admin.from("users").insert({
+      id: userId,
+      email: data.email,
+      full_name: data.name,
+      roles: ["barber"],
+    });
+  }
+
+  // Check not already a barber
+  const { data: existingBarber } = await admin
+    .from("barbers")
+    .select("id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (existingBarber) return { error: "Ce compte est déjà un coiffeur" };
+
+  await admin.from("barbers").insert({
+    user_id: userId,
+    salon_id: data.salonId,
+    bio: data.bio ?? null,
+    is_active: true,
+  });
+
+  revalidatePath("/admin");
+  return { success: true };
+}
+
 export async function upsertBarber(data: {
   userId: string;
   salonId: string;

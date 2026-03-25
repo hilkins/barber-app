@@ -4,7 +4,12 @@ import { useTransition, useState } from "react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
-import { upsertBarber, deleteBarber, setBarberServices } from "@/actions/admin";
+import {
+  inviteBarber,
+  upsertBarber,
+  deleteBarber,
+  setBarberServices,
+} from "@/actions/admin";
 import {
   upsertAvailability,
   deleteAvailability,
@@ -24,12 +29,6 @@ type Barber = {
   } | null;
 };
 
-type NonBarberUser = {
-  id: string;
-  email: string;
-  full_name: string | null;
-};
-
 type Availability = {
   id: string;
   barber_id?: string;
@@ -41,7 +40,6 @@ type Availability = {
 type Props = {
   salonId: string;
   barbers: Barber[];
-  nonBarberUsers: NonBarberUser[];
   availabilitiesByBarber: Record<string, Availability[]>;
   allServices: { id: string; name: string }[];
   assignedServicesByBarber: Record<string, string[]>;
@@ -49,11 +47,12 @@ type Props = {
 };
 
 type AddFormState = {
-  userId: string;
+  name: string;
+  email: string;
   bio: string;
 };
 
-const defaultAddForm: AddFormState = { userId: "", bio: "" };
+const defaultAddForm: AddFormState = { name: "", email: "", bio: "" };
 
 const DAYS_FR = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 const DAYS_FULL = [
@@ -77,7 +76,6 @@ const inputStyle = {
 export default function BarbersSection({
   salonId,
   barbers,
-  nonBarberUsers,
   availabilitiesByBarber,
   allServices,
   assignedServicesByBarber,
@@ -95,24 +93,24 @@ export default function BarbersSection({
   }
 
   function submitAdd() {
-    if (!addForm.userId) {
-      toast.error("Veuillez sélectionner un utilisateur.");
+    if (!addForm.name.trim() || !addForm.email.trim()) {
+      toast.error("Nom et email requis.");
       return;
     }
 
     startTransition(async () => {
-      const result = await upsertBarber({
-        userId: addForm.userId,
-        salonId,
+      const result = await inviteBarber({
+        name: addForm.name.trim(),
+        email: addForm.email.trim(),
         bio: addForm.bio.trim() || undefined,
-        isActive: true,
+        salonId,
       });
       if (result.success) {
-        toast.success("Coiffeur ajouté.");
+        toast.success("Invitation envoyée.");
         setShowAddForm(false);
         setAddForm(defaultAddForm);
       } else {
-        toast.error("Erreur lors de l'ajout.");
+        toast.error(result.error ?? "Erreur lors de l'invitation.");
       }
     });
   }
@@ -157,38 +155,42 @@ export default function BarbersSection({
           <div className="space-y-4 max-w-md">
             <div>
               <label
-                htmlFor="userId"
+                htmlFor="barberName"
                 className="block font-sans text-xs tracking-widest uppercase mb-1"
                 style={{ color: "var(--muted-foreground)" }}
               >
-                Utilisateur
+                Nom
               </label>
-              {nonBarberUsers.length === 0 ? (
-                <p
-                  className="font-sans text-sm"
-                  style={{ color: "var(--muted-foreground)" }}
-                >
-                  Aucun utilisateur disponible.
-                </p>
-              ) : (
-                <select
-                  id="userId"
-                  value={addForm.userId}
-                  onChange={(e) =>
-                    handleAddFormChange("userId", e.target.value)
-                  }
-                  disabled={isPending}
-                  className="w-full font-sans text-sm px-3 py-2"
-                  style={inputStyle}
-                >
-                  <option value="">— Sélectionner un utilisateur —</option>
-                  {nonBarberUsers.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.full_name ? `${u.full_name} (${u.email})` : u.email}
-                    </option>
-                  ))}
-                </select>
-              )}
+              <input
+                id="barberName"
+                type="text"
+                value={addForm.name}
+                onChange={(e) => handleAddFormChange("name", e.target.value)}
+                disabled={isPending}
+                placeholder="Prénom Nom"
+                className="w-full font-sans text-sm px-3 py-2"
+                style={inputStyle}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="barberEmail"
+                className="block font-sans text-xs tracking-widest uppercase mb-1"
+                style={{ color: "var(--muted-foreground)" }}
+              >
+                Email
+              </label>
+              <input
+                id="barberEmail"
+                type="email"
+                value={addForm.email}
+                onChange={(e) => handleAddFormChange("email", e.target.value)}
+                disabled={isPending}
+                placeholder="coiffeur@example.com"
+                className="w-full font-sans text-sm px-3 py-2"
+                style={inputStyle}
+              />
             </div>
 
             <div>
@@ -214,11 +216,11 @@ export default function BarbersSection({
             <div className="flex gap-2">
               <button
                 onClick={submitAdd}
-                disabled={isPending || nonBarberUsers.length === 0}
+                disabled={isPending}
                 className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
                 style={{ background: "var(--charcoal)", color: "#fff" }}
               >
-                {isPending ? "En cours…" : "Ajouter"}
+                {isPending ? "En cours…" : "Inviter"}
               </button>
               <button
                 onClick={() => {

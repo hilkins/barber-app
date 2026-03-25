@@ -46,7 +46,15 @@ interface Slot {
   start: string;
   startISO: string;
   endISO: string;
+  barberId?: string; // present when loaded in any-barber mode
 }
+
+const ANY_BARBER: Barber = {
+  id: "any",
+  bio: null,
+  photo_url: null,
+  users: { full_name: "Pas de préférence" },
+};
 
 export interface SelectionResult {
   barberId: string;
@@ -218,9 +226,11 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
     setSlots([]);
     setSelectedSlot(null);
     const dateStr = format(date, "yyyy-MM-dd");
-    fetch(
-      `/api/slots?barberId=${barber.id}&date=${dateStr}&duration=${selectedService.duration_min}`,
-    )
+    const url =
+      barber.id === "any"
+        ? `/api/slots?salonId=${salonId}&serviceId=${selectedService.id}&date=${dateStr}&duration=${selectedService.duration_min}`
+        : `/api/slots?barberId=${barber.id}&date=${dateStr}&duration=${selectedService.duration_min}`;
+    fetch(url)
       .then((r) => r.json())
       .then((data) => {
         setSlots(data);
@@ -236,8 +246,13 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
 
   function handleConfirm() {
     if (!selectedService || !selectedBarber || !selectedSlot) return;
+    // In any-barber mode the resolved barberId comes from the slot
+    const resolvedBarberId =
+      selectedBarber.id === "any"
+        ? (selectedSlot.barberId ?? "")
+        : selectedBarber.id;
     onSelect({
-      barberId: selectedBarber.id,
+      barberId: resolvedBarberId,
       barberName: selectedBarber.users?.full_name ?? "Coiffeur",
       serviceId: selectedService.id,
       serviceName: selectedService.name,
@@ -438,7 +453,7 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
 
           {barberCollapsed && selectedBarber ? (
             <CollapsedRow>
-              {selectedBarber.photo_url && (
+              {selectedBarber.photo_url && selectedBarber.id !== "any" && (
                 <img
                   src={selectedBarber.photo_url}
                   alt=""
@@ -462,7 +477,7 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
             </p>
           ) : (
             <div className="grid gap-2">
-              {barbers.map((b) => (
+              {[ANY_BARBER, ...barbers].map((b) => (
                 <SelectableCard
                   key={b.id}
                   selected={selectedBarber?.id === b.id}
