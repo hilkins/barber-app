@@ -2,6 +2,15 @@
 
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import {
+  useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  flexRender,
+  createColumnHelper,
+  type SortingState,
+} from "@tanstack/react-table";
+import { useState } from "react";
 
 export interface ClientRow {
   id: string;
@@ -18,7 +27,69 @@ interface Props {
   clients: ClientRow[];
 }
 
+const col = createColumnHelper<ClientRow>();
+
+const columns = [
+  col.accessor("full_name", {
+    header: "Nom",
+    cell: (info) =>
+      info.getValue() ?? (
+        <span style={{ color: "var(--muted-foreground)" }}>—</span>
+      ),
+  }),
+  col.accessor("email", {
+    header: "Email",
+    cell: (info) => (
+      <span style={{ color: "var(--muted-foreground)" }}>
+        {info.getValue()}
+      </span>
+    ),
+  }),
+  col.accessor("stamp_count", {
+    header: "Tampons",
+    cell: (info) =>
+      info.getValue() > 0 ? (
+        <span className="font-medium" style={{ color: "var(--charcoal)" }}>
+          <span style={{ color: "var(--gold)" }}>★</span> {info.getValue()}
+        </span>
+      ) : (
+        <span style={{ color: "var(--muted-foreground)" }}>0</span>
+      ),
+  }),
+  col.accessor("completed_bookings", {
+    header: "Visites",
+  }),
+  col.accessor("last_booking_at", {
+    header: "Dernière visite",
+    cell: (info) => {
+      const val = info.getValue();
+      return val ? (
+        format(new Date(val), "d MMM yyyy", { locale: fr })
+      ) : (
+        <span style={{ color: "var(--muted-foreground)" }}>—</span>
+      );
+    },
+    sortUndefined: "last",
+  }),
+];
+
+const SORT_ICON: Record<string, string> = {
+  asc: " ↑",
+  desc: " ↓",
+};
+
 export default function ClientsSection({ clients }: Props) {
+  const [sorting, setSorting] = useState<SortingState>([]);
+
+  const table = useReactTable({
+    data: clients,
+    columns,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
+
   return (
     <div>
       <div className="flex justify-between items-start mb-2">
@@ -53,26 +124,45 @@ export default function ClientsSection({ clients }: Props) {
           }}
         >
           {/* Header */}
-          <div
-            className="grid font-sans text-xs tracking-widest uppercase px-4 py-2.5"
-            style={{
-              gridTemplateColumns: "2fr 2fr 1fr 1fr 1.5fr",
-              background: "var(--muted)",
-              color: "var(--muted-foreground)",
-              borderBottom: "1px solid var(--border)",
-            }}
-          >
-            <span>Nom</span>
-            <span>Email</span>
-            <span className="text-center">Tampons</span>
-            <span className="text-center">Visites</span>
-            <span>Dernière visite</span>
-          </div>
+          {table.getHeaderGroups().map((hg) => (
+            <div
+              key={hg.id}
+              className="grid font-sans text-xs tracking-widest uppercase px-4 py-2.5"
+              style={{
+                gridTemplateColumns: "2fr 2fr 1fr 1fr 1.5fr",
+                background: "var(--muted)",
+                color: "var(--muted-foreground)",
+                borderBottom: "1px solid var(--border)",
+              }}
+            >
+              {hg.headers.map((header) => (
+                <span
+                  key={header.id}
+                  onClick={header.column.getToggleSortingHandler()}
+                  style={{
+                    cursor: header.column.getCanSort() ? "pointer" : "default",
+                    userSelect: "none",
+                    textAlign:
+                      header.id === "stamp_count" ||
+                      header.id === "completed_bookings"
+                        ? "center"
+                        : "left",
+                  }}
+                >
+                  {flexRender(
+                    header.column.columnDef.header,
+                    header.getContext(),
+                  )}
+                  {SORT_ICON[header.column.getIsSorted() as string] ?? ""}
+                </span>
+              ))}
+            </div>
+          ))}
 
           {/* Rows */}
-          {clients.map((c, i) => (
+          {table.getRowModel().rows.map((row, i) => (
             <div
-              key={c.id}
+              key={row.id}
               className="grid px-4 py-3 font-sans text-sm items-center"
               style={{
                 gridTemplateColumns: "2fr 2fr 1fr 1fr 1.5fr",
@@ -80,40 +170,21 @@ export default function ClientsSection({ clients }: Props) {
                 background: "var(--card)",
               }}
             >
-              <span style={{ color: "var(--foreground)" }}>
-                {c.full_name ?? (
-                  <span style={{ color: "var(--muted-foreground)" }}>—</span>
-                )}
-              </span>
-              <span style={{ color: "var(--muted-foreground)" }}>
-                {c.email}
-              </span>
-              <span
-                className="text-center font-medium"
-                style={{ color: "var(--charcoal)" }}
-              >
-                {c.stamp_count > 0 ? (
-                  <>
-                    <span style={{ color: "var(--gold)" }}>★</span>{" "}
-                    {c.stamp_count}
-                  </>
-                ) : (
-                  <span style={{ color: "var(--muted-foreground)" }}>0</span>
-                )}
-              </span>
-              <span
-                className="text-center"
-                style={{ color: "var(--foreground)" }}
-              >
-                {c.completed_bookings}
-              </span>
-              <span style={{ color: "var(--muted-foreground)" }}>
-                {c.last_booking_at
-                  ? format(new Date(c.last_booking_at), "d MMM yyyy", {
-                      locale: fr,
-                    })
-                  : "—"}
-              </span>
+              {row.getVisibleCells().map((cell) => (
+                <span
+                  key={cell.id}
+                  style={{
+                    color: "var(--foreground)",
+                    textAlign:
+                      cell.column.id === "stamp_count" ||
+                      cell.column.id === "completed_bookings"
+                        ? "center"
+                        : "left",
+                  }}
+                >
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </span>
+              ))}
             </div>
           ))}
         </div>

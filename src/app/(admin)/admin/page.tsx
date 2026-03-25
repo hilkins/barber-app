@@ -101,10 +101,10 @@ export default async function AdminDashboard({
     const { data: rawClients } = await admin
       .from("users")
       .select(
-        "id, full_name, email, phone, created_at, loyalty_cards(stamp_count), bookings(status, start_at)",
+        "id, full_name, email, phone, created_at, loyalty_cards(stamp_count), bookings!client_id(status, start_at)",
       )
-      .not("roles", "cs", '["barber"]')
-      .not("roles", "cs", '["owner"]')
+      .not("roles", "cs", '{"barber"}')
+      .not("roles", "cs", '{"owner"}')
       .order("created_at", { ascending: false });
 
     const clients: ClientRow[] = (rawClients ?? []).map((u: any) => {
