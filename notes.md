@@ -20,16 +20,16 @@
 
 # Statistiques
 
-- [ ] Should have weekly, monthly, yearly, all time, date range KPI
-- [ ] Add a bunch of relevant KPIS:
+- [x] Should have weekly, monthly, yearly, all time, date range KPI
+- [x] Add a bunch of relevant KPIS:
 - [ ] occupancy rates per relevant format: day of the week, weekly, monthly
-- [ ] number of clients: per day, week, month
-- [ ] number of appointment
-- [ ] Statistics about no-show
-- [ ] Number of one-time client ? reccuring client  ?
+- [x] number of clients: per day, week, month
+- [x] number of appointment
+- [x] Statistics about no-show
+- [x] Number of one-time client ? reccuring client  ?
 - [ ] Average time between appointment ?
-- [ ] Statistics per services / service category ?
-- [ ] Should show relevant KPI as graphs
+- [x] Statistics per services / service category ?
+- [x] Should show relevant KPI as graphs
 
 # Configuration
 
