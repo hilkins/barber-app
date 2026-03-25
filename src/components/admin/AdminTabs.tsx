@@ -19,7 +19,6 @@ const PlanningSection = dynamic(() => import("@/components/PlanningSection"), {
 });
 
 interface OwnerData {
-  stats: { totalBookings: number; totalClients: number; activeBarbers: number };
   salonId: string;
   clients: ClientRow[];
   rewards: any[];
@@ -64,7 +63,7 @@ export default function AdminTabs({
           exceptionsByBarber={ownerData.exceptionsByBarber}
         />
       )}
-      {tab === "stats" && ownerData && <StatsSection stats={ownerData.stats} />}
+      {tab === "stats" && ownerData && <StatsSection />}
       {tab === "clients" && ownerData && (
         <ClientsSection clients={ownerData.clients} />
       )}

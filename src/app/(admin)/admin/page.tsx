@@ -44,20 +44,11 @@ export default async function AdminDashboard({
   let ownerData = null;
   if (isOwner) {
     const [
-      { count: totalBookings },
-      { count: totalClients },
-      { count: activeBarbers },
       { data: rewards },
       { data: allAvailabilities },
       { data: allBarberServices },
       { data: allExceptions },
     ] = await Promise.all([
-      admin.from("bookings").select("*", { count: "exact", head: true }),
-      admin.from("users").select("*", { count: "exact", head: true }),
-      admin
-        .from("barbers")
-        .select("*", { count: "exact", head: true })
-        .eq("is_active", true),
       admin
         .from("loyalty_rewards")
         .select("id, stamps_required, reward_description, is_active")
@@ -128,11 +119,6 @@ export default async function AdminDashboard({
     });
 
     ownerData = {
-      stats: {
-        totalBookings: totalBookings ?? 0,
-        totalClients: totalClients ?? 0,
-        activeBarbers: activeBarbers ?? 0,
-      },
       salonId,
       clients,
       rewards: (rewards ?? []) as any[],
