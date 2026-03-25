@@ -20,7 +20,7 @@ interface ClientResult {
   email: string;
 }
 
-// Warm palette for per-barber color coding
+// Per-barber palette: main = filter button dot, container = event background
 const BARBER_PALETTE = [
   {
     main: "oklch(0.715 0.098 78)",
@@ -53,6 +53,15 @@ const BARBER_PALETTE = [
     onContainer: "oklch(0.28 0.09 330)",
   },
 ];
+
+// Left-bar colors by appointment status
+const STATUS_BAR: Record<string, string> = {
+  pending: "oklch(0.72 0.15 85)", // amber
+  confirmed: "oklch(0.55 0.16 145)", // green
+  completed: "oklch(0.60 0.03 85)", // muted grey
+  no_show: "oklch(0.55 0.20 25)", // red
+  no_show_failed: "oklch(0.62 0.18 45)", // orange
+};
 
 interface Service {
   id: string;
@@ -118,13 +127,20 @@ export default function PlanningSection({
   filterRef.current = filterBarberId;
 
   const calendarsConfig = Object.fromEntries(
-    barbers.map((b, i) => [
-      b.id,
-      {
-        colorName: b.id,
-        lightColors: BARBER_PALETTE[i % BARBER_PALETTE.length],
-      },
-    ]),
+    barbers.flatMap((b, i) => {
+      const palette = BARBER_PALETTE[i % BARBER_PALETTE.length];
+      return Object.entries(STATUS_BAR).map(([status, main]) => [
+        `${b.id}_${status}`,
+        {
+          colorName: `${b.id}_${status}`,
+          lightColors: {
+            main,
+            container: palette.container,
+            onContainer: palette.onContainer,
+          },
+        },
+      ]);
+    }),
   );
 
   function updatePastOverlays() {
@@ -180,9 +196,12 @@ export default function PlanningSection({
       filterRef.current || undefined,
     );
     calendarRef.current.events.set(
-      (data ?? []).map((b) =>
-        bookingToEvent(b as unknown as Booking, b.barber_id),
-      ),
+      (data ?? []).map((b) => {
+        const booking = b as unknown as Booking;
+        const status =
+          booking.status in STATUS_BAR ? booking.status : "confirmed";
+        return bookingToEvent(booking, `${booking.barber_id}_${status}`);
+      }),
     );
   }
 
