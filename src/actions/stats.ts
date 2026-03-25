@@ -19,6 +19,11 @@ export interface StatsData {
     name: string;
     category: string;
     count: number;
+    completed: number;
+    confirmed: number;
+    pending: number;
+    cancelled: number;
+    noShow: number;
     revenue: number;
   }[];
   barberStats: {
@@ -128,7 +133,17 @@ export async function getStatsData(period: Period): Promise<StatsData> {
   // --- Top services ---
   const serviceMap = new Map<
     string,
-    { name: string; category: string; count: number; revenue: number }
+    {
+      name: string;
+      category: string;
+      count: number;
+      completed: number;
+      confirmed: number;
+      pending: number;
+      cancelled: number;
+      noShow: number;
+      revenue: number;
+    }
   >();
   for (const b of all) {
     const svc = (b as any).services;
@@ -138,10 +153,22 @@ export async function getStatsData(period: Period): Promise<StatsData> {
       name: svc.name,
       category: svc.category ?? "—",
       count: 0,
+      completed: 0,
+      confirmed: 0,
+      pending: 0,
+      cancelled: 0,
+      noShow: 0,
       revenue: 0,
     };
     existing.count++;
-    if (b.status === "completed") existing.revenue += svc.price_cents ?? 0;
+    if (b.status === "completed") {
+      existing.completed++;
+      existing.revenue += svc.price_cents ?? 0;
+    } else if (b.status === "confirmed") existing.confirmed++;
+    else if (b.status === "pending") existing.pending++;
+    else if (b.status === "cancelled") existing.cancelled++;
+    else if (b.status === "no_show" || b.status === "no_show_failed")
+      existing.noShow++;
     serviceMap.set(key, existing);
   }
   const topServices = Array.from(serviceMap.values())

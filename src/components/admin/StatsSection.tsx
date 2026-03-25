@@ -185,7 +185,14 @@ export default function StatsSection() {
           </div>
 
           {/* Bookings over time */}
-          <div>
+          <div
+            className="p-6"
+            style={{
+              background: "var(--card)",
+              border: "1px solid var(--border)",
+              borderRadius: "2px",
+            }}
+          >
             <SectionTitle>Réservations dans le temps</SectionTitle>
             {data.bookingsOverTime.length === 0 ? (
               <p
@@ -238,9 +245,16 @@ export default function StatsSection() {
           </div>
 
           {/* Day of week + Status side by side */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* By day of week */}
-            <div>
+            <div
+              className="p-6"
+              style={{
+                background: "var(--card)",
+                border: "1px solid var(--border)",
+                borderRadius: "2px",
+              }}
+            >
               <SectionTitle>Par jour de la semaine</SectionTitle>
               <ResponsiveContainer width="100%" height={180}>
                 <BarChart data={data.bookingsByDayOfWeek} barSize={28}>
@@ -270,7 +284,14 @@ export default function StatsSection() {
             </div>
 
             {/* Status distribution */}
-            <div>
+            <div
+              className="p-6"
+              style={{
+                background: "var(--card)",
+                border: "1px solid var(--border)",
+                borderRadius: "2px",
+              }}
+            >
               <SectionTitle>Répartition des statuts</SectionTitle>
               {data.statusDistribution.length === 0 ? (
                 <p
@@ -334,7 +355,14 @@ export default function StatsSection() {
           </div>
 
           {/* Top services */}
-          <div>
+          <div
+            className="p-6"
+            style={{
+              background: "var(--card)",
+              border: "1px solid var(--border)",
+              borderRadius: "2px",
+            }}
+          >
             <SectionTitle>Top prestations</SectionTitle>
             {data.topServices.length === 0 ? (
               <p
@@ -344,17 +372,11 @@ export default function StatsSection() {
                 Aucune donnée.
               </p>
             ) : (
-              <div
-                style={{
-                  border: "1px solid var(--border)",
-                  borderRadius: "2px",
-                  overflow: "hidden",
-                }}
-              >
+              <div style={{ margin: "0 -24px -24px", overflow: "hidden" }}>
                 <div
                   className="grid font-sans text-xs tracking-widest uppercase px-4 py-2"
                   style={{
-                    gridTemplateColumns: "2fr 1.5fr 1fr 1fr",
+                    gridTemplateColumns: "2fr 1.5fr 1fr 1fr 1fr 1fr 1fr 1fr",
                     background: "var(--muted)",
                     color: "var(--muted-foreground)",
                     borderBottom: "1px solid var(--border)",
@@ -362,7 +384,26 @@ export default function StatsSection() {
                 >
                   <span>Prestation</span>
                   <span>Catégorie</span>
-                  <span className="text-right">Réservations</span>
+                  <span className="text-right">Total</span>
+                  <span
+                    className="text-right"
+                    style={{ color: "oklch(0.55 0.16 145)" }}
+                  >
+                    Effectué
+                  </span>
+                  <span
+                    className="text-right"
+                    style={{ color: "oklch(0.55 0.16 200)" }}
+                  >
+                    Confirmé
+                  </span>
+                  <span
+                    className="text-right"
+                    style={{ color: "oklch(0.55 0.20 25)" }}
+                  >
+                    No-show
+                  </span>
+                  <span className="text-right">Annulé</span>
                   <span className="text-right">CA</span>
                 </div>
                 {data.topServices.map((s, i) => (
@@ -370,7 +411,7 @@ export default function StatsSection() {
                     key={s.name}
                     className="grid px-4 py-2.5 font-sans text-sm items-center"
                     style={{
-                      gridTemplateColumns: "2fr 1.5fr 1fr 1fr",
+                      gridTemplateColumns: "2fr 1.5fr 1fr 1fr 1fr 1fr 1fr 1fr",
                       borderTop: i > 0 ? "1px solid var(--border)" : undefined,
                       background: "var(--card)",
                     }}
@@ -381,9 +422,48 @@ export default function StatsSection() {
                     </span>
                     <span
                       className="text-right"
-                      style={{ color: "var(--foreground)" }}
+                      style={{ color: "var(--muted-foreground)" }}
                     >
                       {s.count}
+                    </span>
+                    <span
+                      className="text-right font-medium"
+                      style={{ color: "oklch(0.55 0.16 145)" }}
+                    >
+                      {s.completed}
+                    </span>
+                    <span
+                      className="text-right"
+                      style={{
+                        color:
+                          s.confirmed > 0
+                            ? "oklch(0.55 0.16 200)"
+                            : "var(--muted-foreground)",
+                      }}
+                    >
+                      {s.confirmed}
+                    </span>
+                    <span
+                      className="text-right"
+                      style={{
+                        color:
+                          s.noShow > 0
+                            ? "oklch(0.55 0.20 25)"
+                            : "var(--muted-foreground)",
+                      }}
+                    >
+                      {s.noShow}
+                    </span>
+                    <span
+                      className="text-right"
+                      style={{
+                        color:
+                          s.cancelled > 0
+                            ? "var(--foreground)"
+                            : "var(--muted-foreground)",
+                      }}
+                    >
+                      {s.cancelled}
                     </span>
                     <span
                       className="text-right font-medium"
@@ -398,9 +478,16 @@ export default function StatsSection() {
           </div>
 
           {/* Barber stats + Client retention side by side */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Per-barber */}
-            <div>
+            <div
+              className="p-6"
+              style={{
+                background: "var(--card)",
+                border: "1px solid var(--border)",
+                borderRadius: "2px",
+              }}
+            >
               <SectionTitle>Par coiffeur</SectionTitle>
               {data.barberStats.length === 0 ? (
                 <p
@@ -410,13 +497,7 @@ export default function StatsSection() {
                   Aucune donnée.
                 </p>
               ) : (
-                <div
-                  style={{
-                    border: "1px solid var(--border)",
-                    borderRadius: "2px",
-                    overflow: "hidden",
-                  }}
-                >
+                <div style={{ margin: "0 -24px -24px", overflow: "hidden" }}>
                   <div
                     className="grid font-sans text-xs tracking-widest uppercase px-4 py-2"
                     style={{
@@ -475,7 +556,14 @@ export default function StatsSection() {
             </div>
 
             {/* Client retention */}
-            <div>
+            <div
+              className="p-6"
+              style={{
+                background: "var(--card)",
+                border: "1px solid var(--border)",
+                borderRadius: "2px",
+              }}
+            >
               <SectionTitle>Fidélité clients (tout temps)</SectionTitle>
               <div className="space-y-4">
                 {[
