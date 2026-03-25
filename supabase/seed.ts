@@ -13,6 +13,30 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { faker } from "@faker-js/faker/locale/fr";
+import { Temporal } from "temporal-polyfill";
+
+const SALON_TZ = "Europe/Paris";
+
+/** Build a Date from a local Paris wall-clock time, regardless of system TZ. */
+function parisDate(
+  year: number,
+  month0: number,
+  day: number,
+  h: number,
+  m: number,
+): Date {
+  const zdt = Temporal.ZonedDateTime.from({
+    timeZone: SALON_TZ,
+    year,
+    month: month0 + 1,
+    day,
+    hour: h,
+    minute: m,
+    second: 0,
+    millisecond: 0,
+  });
+  return new Date(zdt.epochMilliseconds);
+}
 // ── Env ──────────────────────────────────────────────────────────────────────
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -166,7 +190,6 @@ async function seed() {
       svc("Cheveux", "Défrisage - Cheveux", 30, 2000),
       svc("Cheveux", "Shampoing", 30, 2000, "Avec masque capillaire"),
       svc("Cheveux", "Curly", 30, 2000),
-      svc("Cheveux", "Locks", 120, 0, "Départ et entretien"),
       // Formules
       svc("Formules", "Coupe + Barbe", 45, 3000),
       svc("Formules", "Coupe + soin", 45, 4000),
@@ -420,14 +443,14 @@ async function seed() {
         if (booked.some(({ s, e }) => slotMin < e && endMin > s)) continue;
         booked.push({ s: slotMin, e: endMin });
 
-        const startDate = new Date(
+        const startDate = parisDate(
           year,
           month,
           dayNum,
           Math.floor(slotMin / 60),
           slotMin % 60,
         );
-        const endDate = new Date(
+        const endDate = parisDate(
           year,
           month,
           dayNum,
