@@ -166,7 +166,7 @@ export default function StatsSection() {
           style={{ opacity: isPending ? 0.5 : 1, transition: "opacity 0.15s" }}
         >
           {/* KPI cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <KpiCard value={data.totalBookings} label="Réservations" />
             <KpiCard
               value={`${data.noShowRate}%`}
@@ -181,6 +181,22 @@ export default function StatsSection() {
               value={data.newClients}
               label="Nouveaux clients"
               sub="sur la période"
+            />
+            <KpiCard
+              value={
+                data.occupancyRate !== null ? `${data.occupancyRate}%` : "—"
+              }
+              label="Taux d'occupation"
+              sub="temps réservé / dispo"
+            />
+            <KpiCard
+              value={
+                data.avgDaysBetweenVisits !== null
+                  ? `${data.avgDaysBetweenVisits}j`
+                  : "—"
+              }
+              label="Délai moy. entre visites"
+              sub="clients récurrents"
             />
           </div>
 

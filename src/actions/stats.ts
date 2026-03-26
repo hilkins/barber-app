@@ -2,7 +2,14 @@
 
 import { createAdminClient } from "@/lib/db/client";
 import { requireRole } from "@/lib/auth/session";
-import { subDays, subYears, format, parseISO, getDay } from "date-fns";
+import {
+  subDays,
+  subYears,
+  format,
+  parseISO,
+  getDay,
+  eachDayOfInterval,
+} from "date-fns";
 import { fr } from "date-fns/locale";
 
 export type Period = "7d" | "30d" | "90d" | "1y" | "all";
@@ -33,6 +40,8 @@ export interface StatsData {
     revenue: number;
   }[];
   clientRetention: { oneTime: number; recurring: number };
+  occupancyRate: number | null;
+  avgDaysBetweenVisits: number | null;
 }
 
 const DAY_LABELS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
@@ -66,7 +75,7 @@ export async function getStatsData(period: Period): Promise<StatsData> {
   let q = admin
     .from("bookings")
     .select(
-      "id, status, start_at, client_id, services(name, category, price_cents), barbers(users(full_name))",
+      "id, status, start_at, end_at, client_id, services(name, category, price_cents), barbers(users(full_name))",
     )
     .order("start_at");
   if (since) q = q.gte("start_at", since.toISOString());
@@ -81,12 +90,24 @@ export async function getStatsData(period: Period): Promise<StatsData> {
   if (since) cq = cq.gte("created_at", since.toISOString());
   const { count: newClients } = await cq;
 
-  // All-time completed bookings per client (for retention, independent of period)
+  // All-time completed bookings per client (for retention + avg gap, independent of period)
   const { data: allCompleted } = await admin
     .from("bookings")
-    .select("client_id")
+    .select("client_id, start_at")
     .eq("status", "completed")
-    .not("client_id", "is", null);
+    .not("client_id", "is", null)
+    .order("start_at");
+
+  // Availabilities + exceptions for occupancy rate
+  const [{ data: availabilities }, { data: exceptions }] = await Promise.all([
+    admin
+      .from("availabilities")
+      .select("barber_id, day_of_week, start_time, end_time"),
+    admin
+      .from("availability_exceptions")
+      .select("barber_id, date")
+      .eq("unavailable_all_day", true),
+  ]);
 
   const all = bookings ?? [];
   const total = all.length;
@@ -201,17 +222,63 @@ export async function getStatsData(period: Period): Promise<StatsData> {
     (a, b) => b.bookings - a.bookings,
   );
 
-  // --- Client retention (all-time) ---
-  const visitsByClient = new Map<string, number>();
+  // --- Client retention + avg gap between visits (all-time, one pass) ---
+  const visitsByClient = new Map<string, number[]>();
   for (const b of allCompleted ?? []) {
     if (!b.client_id) continue;
-    visitsByClient.set(b.client_id, (visitsByClient.get(b.client_id) ?? 0) + 1);
+    const arr = visitsByClient.get(b.client_id) ?? [];
+    arr.push(new Date(b.start_at).getTime());
+    visitsByClient.set(b.client_id, arr);
   }
   let oneTime = 0;
   let recurring = 0;
-  for (const count of visitsByClient.values()) {
-    if (count === 1) oneTime++;
-    else recurring++;
+  const gaps: number[] = [];
+  for (const timestamps of visitsByClient.values()) {
+    if (timestamps.length === 1) {
+      oneTime++;
+      continue;
+    }
+    recurring++;
+    for (let i = 1; i < timestamps.length; i++) {
+      gaps.push((timestamps[i] - timestamps[i - 1]) / (1000 * 60 * 60 * 24));
+    }
+  }
+  const avgDaysBetweenVisits: number | null =
+    gaps.length > 0
+      ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length)
+      : null;
+
+  // --- Occupancy rate ---
+  let occupancyRate: number | null = null;
+  if (availabilities && availabilities.length > 0) {
+    const periodStart =
+      since ?? (all.length > 0 ? parseISO(all[0].start_at) : subDays(now, 30));
+    const days = eachDayOfInterval({ start: periodStart, end: now });
+    const exceptionSet = new Set(
+      (exceptions ?? []).map((e) => `${e.barber_id}__${e.date}`),
+    );
+    let totalAvailableMinutes = 0;
+    for (const day of days) {
+      const dow = getDay(day);
+      const dateStr = format(day, "yyyy-MM-dd");
+      for (const avail of availabilities) {
+        if (avail.day_of_week !== dow) continue;
+        if (exceptionSet.has(`${avail.barber_id}__${dateStr}`)) continue;
+        const [sh, sm] = avail.start_time.split(":").map(Number);
+        const [eh, em] = avail.end_time.split(":").map(Number);
+        totalAvailableMinutes += eh * 60 + em - (sh * 60 + sm);
+      }
+    }
+    let bookedMinutes = 0;
+    for (const b of all) {
+      if (b.status === "cancelled") continue;
+      bookedMinutes +=
+        (new Date(b.end_at).getTime() - new Date(b.start_at).getTime()) / 60000;
+    }
+    occupancyRate =
+      totalAvailableMinutes > 0
+        ? Math.round((bookedMinutes / totalAvailableMinutes) * 100)
+        : null;
   }
 
   return {
@@ -225,6 +292,8 @@ export async function getStatsData(period: Period): Promise<StatsData> {
     topServices,
     barberStats,
     clientRetention: { oneTime, recurring },
+    occupancyRate,
+    avgDaysBetweenVisits,
   };
 }
 
