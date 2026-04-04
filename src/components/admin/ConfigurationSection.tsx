@@ -70,6 +70,7 @@ export default function ConfigurationSection({
           assignedServicesByBarber={assignedServicesByBarber}
           availabilitiesByBarber={availabilitiesByBarber}
           exceptionsByBarber={exceptionsByBarber}
+          openingHours={salon.opening_hours ?? {}}
         />
       )}
       {active === "prestations" && (

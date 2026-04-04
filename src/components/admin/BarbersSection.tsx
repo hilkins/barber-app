@@ -37,6 +37,8 @@ type Availability = {
   end_time: string;
 };
 
+type DayHours = { open: string; close: string };
+
 type Props = {
   salonId: string;
   barbers: Barber[];
@@ -44,6 +46,7 @@ type Props = {
   allServices: { id: string; name: string }[];
   assignedServicesByBarber: Record<string, string[]>;
   exceptionsByBarber: Record<string, { id: string; date: string }[]>;
+  openingHours: Record<string, DayHours>;
 };
 
 type AddFormState = {
@@ -80,6 +83,7 @@ export default function BarbersSection({
   allServices,
   assignedServicesByBarber,
   exceptionsByBarber,
+  openingHours,
 }: Props) {
   const [isPending, startTransition] = useTransition();
   const [showAddForm, setShowAddForm] = useState(false);
@@ -347,6 +351,7 @@ export default function BarbersSection({
               <BarberAvailabilitiesPanel
                 barberId={b.id}
                 initialAvailabilities={availabilitiesByBarber[b.id] ?? []}
+                openingHours={openingHours}
               />
             )}
 
@@ -377,28 +382,60 @@ export default function BarbersSection({
 function BarberAvailabilitiesPanel({
   barberId,
   initialAvailabilities,
+  openingHours,
 }: {
   barberId: string;
   initialAvailabilities: Availability[];
+  openingHours: Record<string, DayHours>;
 }) {
+  const hasOpeningHours = Object.keys(openingHours).length > 0;
+
+  function salonHoursForDay(dow: number): DayHours | null {
+    if (!hasOpeningHours) return null;
+    return openingHours[String(dow)] ?? null;
+  }
+
+  function validateTimes(
+    dow: number,
+    start: string,
+    end: string,
+  ): string | null {
+    if (start >= end) return "L'heure de début doit être avant la fin.";
+    const salon = salonHoursForDay(dow);
+    if (salon) {
+      if (start < salon.open)
+        return `Le coiffeur ne peut pas commencer avant l'ouverture du salon (${salon.open}).`;
+      if (end > salon.close)
+        return `Le coiffeur ne peut pas finir après la fermeture du salon (${salon.close}).`;
+    }
+    return null;
+  }
+
   const [isPending, startTransition] = useTransition();
   const [availabilities, setAvailabilities] = useState<Availability[]>(
     initialAvailabilities,
   );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ start: "", end: "" });
+  const [editError, setEditError] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [addForm, setAddForm] = useState({
     dayOfWeek: "1",
     start: "09:00",
     end: "18:00",
   });
+  const [addError, setAddError] = useState<string | null>(null);
 
   const usedDays = new Set(availabilities.map((a) => a.day_of_week));
-  const availableDays = [1, 2, 3, 4, 5, 6, 0].filter((d) => !usedDays.has(d));
+  // If opening hours configured, only allow days where salon is open
+  const availableDays = [1, 2, 3, 4, 5, 6, 0].filter(
+    (d) =>
+      !usedDays.has(d) && (!hasOpeningHours || salonHoursForDay(d) !== null),
+  );
 
   function startEdit(a: Availability) {
     setEditingId(a.id);
+    setEditError(null);
     setEditForm({
       start: a.start_time.slice(0, 5),
       end: a.end_time.slice(0, 5),
@@ -406,6 +443,12 @@ function BarberAvailabilitiesPanel({
   }
 
   function handleSave(a: Availability) {
+    const err = validateTimes(a.day_of_week, editForm.start, editForm.end);
+    if (err) {
+      setEditError(err);
+      return;
+    }
+    setEditError(null);
     startTransition(async () => {
       await upsertAvailability({
         barberId,
@@ -436,6 +479,12 @@ function BarberAvailabilitiesPanel({
 
   function handleAdd() {
     const dow = parseInt(addForm.dayOfWeek, 10);
+    const err = validateTimes(dow, addForm.start, addForm.end);
+    if (err) {
+      setAddError(err);
+      return;
+    }
+    setAddError(null);
     startTransition(async () => {
       await upsertAvailability({
         barberId,
@@ -504,152 +553,230 @@ function BarberAvailabilitiesPanel({
       )}
 
       <div className="space-y-1.5 mb-3">
-        {sorted.map((a) =>
-          editingId === a.id ? (
-            <div key={a.id} className="flex items-center gap-3">
-              <span
-                className="font-sans text-xs w-8 shrink-0"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                {DAYS_FR[a.day_of_week]}
-              </span>
-              <input
-                type="time"
-                value={editForm.start}
-                onChange={(e) =>
-                  setEditForm((f) => ({ ...f, start: e.target.value }))
-                }
-                style={timeInputStyle}
-              />
-              <span
-                className="font-sans text-xs"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                —
-              </span>
-              <input
-                type="time"
-                value={editForm.end}
-                onChange={(e) =>
-                  setEditForm((f) => ({ ...f, end: e.target.value }))
-                }
-                style={timeInputStyle}
-              />
-              <button
-                onClick={() => handleSave(a)}
-                disabled={isPending}
-                className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-                style={{ background: "var(--charcoal)", color: "#fff" }}
-              >
-                OK
-              </button>
-              <button
-                onClick={() => setEditingId(null)}
-                disabled={isPending}
-                className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                style={{
-                  border: "1px solid var(--border)",
-                  color: "var(--foreground)",
-                }}
-              >
-                ✕
-              </button>
+        {sorted.map((a) => {
+          const salon = salonHoursForDay(a.day_of_week);
+          const outOfRange =
+            salon &&
+            (a.start_time.slice(0, 5) < salon.open ||
+              a.end_time.slice(0, 5) > salon.close);
+          return editingId === a.id ? (
+            <div key={a.id} className="space-y-1">
+              <div className="flex items-center gap-3">
+                <span
+                  className="font-sans text-xs w-8 shrink-0"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  {DAYS_FR[a.day_of_week]}
+                </span>
+                <input
+                  type="time"
+                  value={editForm.start}
+                  min={salon?.open}
+                  max={salon?.close}
+                  onChange={(e) => {
+                    setEditError(null);
+                    setEditForm((f) => ({ ...f, start: e.target.value }));
+                  }}
+                  style={timeInputStyle}
+                />
+                <span
+                  className="font-sans text-xs"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  —
+                </span>
+                <input
+                  type="time"
+                  value={editForm.end}
+                  min={salon?.open}
+                  max={salon?.close}
+                  onChange={(e) => {
+                    setEditError(null);
+                    setEditForm((f) => ({ ...f, end: e.target.value }));
+                  }}
+                  style={timeInputStyle}
+                />
+                <button
+                  onClick={() => handleSave(a)}
+                  disabled={isPending}
+                  className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+                  style={{ background: "var(--charcoal)", color: "#fff" }}
+                >
+                  OK
+                </button>
+                <button
+                  onClick={() => {
+                    setEditingId(null);
+                    setEditError(null);
+                  }}
+                  disabled={isPending}
+                  className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                  style={{
+                    border: "1px solid var(--border)",
+                    color: "var(--foreground)",
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+              {editError && (
+                <p
+                  className="font-sans text-xs"
+                  style={{
+                    color: "var(--destructive)",
+                    paddingLeft: "2.75rem",
+                  }}
+                >
+                  {editError}
+                </p>
+              )}
             </div>
           ) : (
-            <div key={a.id} className="flex items-center gap-3">
-              <span
-                className="font-sans text-xs w-8 shrink-0"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                {DAYS_FR[a.day_of_week]}
-              </span>
-              <span
-                className="font-sans text-sm"
-                style={{ color: "var(--foreground)" }}
-              >
-                {a.start_time.slice(0, 5)} — {a.end_time.slice(0, 5)}
-              </span>
-              <button
-                onClick={() => startEdit(a)}
-                disabled={isPending}
-                className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                style={{
-                  border: "1px solid var(--border)",
-                  color: "var(--foreground)",
-                }}
-              >
-                Modifier
-              </button>
-              <button
-                onClick={() => handleDelete(a.id)}
-                disabled={isPending}
-                className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                style={{
-                  border: "1px solid var(--destructive)",
-                  color: "var(--destructive)",
-                }}
-              >
-                Supprimer
-              </button>
+            <div key={a.id} className="space-y-0.5">
+              <div className="flex items-center gap-3">
+                <span
+                  className="font-sans text-xs w-8 shrink-0"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  {DAYS_FR[a.day_of_week]}
+                </span>
+                <span
+                  className="font-sans text-sm"
+                  style={{ color: "var(--foreground)" }}
+                >
+                  {a.start_time.slice(0, 5)} — {a.end_time.slice(0, 5)}
+                </span>
+                {outOfRange && (
+                  <span
+                    className="font-sans text-xs px-1.5 py-0.5"
+                    style={{
+                      background: "oklch(0.55 0.20 25 / 0.1)",
+                      color: "oklch(0.55 0.20 25)",
+                      borderRadius: "2px",
+                    }}
+                  >
+                    hors horaires salon
+                  </span>
+                )}
+                <button
+                  onClick={() => startEdit(a)}
+                  disabled={isPending}
+                  className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                  style={{
+                    border: "1px solid var(--border)",
+                    color: "var(--foreground)",
+                  }}
+                >
+                  Modifier
+                </button>
+                <button
+                  onClick={() => handleDelete(a.id)}
+                  disabled={isPending}
+                  className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                  style={{
+                    border: "1px solid var(--destructive)",
+                    color: "var(--destructive)",
+                  }}
+                >
+                  Supprimer
+                </button>
+              </div>
             </div>
-          ),
-        )}
+          );
+        })}
       </div>
 
       {showAdd ? (
-        <div className="flex items-center gap-3 mt-2">
-          <select
-            value={addForm.dayOfWeek}
-            onChange={(e) =>
-              setAddForm((f) => ({ ...f, dayOfWeek: e.target.value }))
-            }
-            style={{ ...timeInputStyle, paddingRight: "0.5rem" }}
-          >
-            {availableDays.map((d) => (
-              <option key={d} value={d}>
-                {DAYS_FULL[d]}
-              </option>
-            ))}
-          </select>
-          <input
-            type="time"
-            value={addForm.start}
-            onChange={(e) =>
-              setAddForm((f) => ({ ...f, start: e.target.value }))
-            }
-            style={timeInputStyle}
-          />
-          <span
-            className="font-sans text-xs"
-            style={{ color: "var(--muted-foreground)" }}
-          >
-            —
-          </span>
-          <input
-            type="time"
-            value={addForm.end}
-            onChange={(e) => setAddForm((f) => ({ ...f, end: e.target.value }))}
-            style={timeInputStyle}
-          />
-          <button
-            onClick={handleAdd}
-            disabled={isPending || availableDays.length === 0}
-            className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-            style={{ background: "var(--charcoal)", color: "#fff" }}
-          >
-            Ajouter
-          </button>
-          <button
-            onClick={() => setShowAdd(false)}
-            disabled={isPending}
-            className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-            style={{
-              border: "1px solid var(--border)",
-              color: "var(--foreground)",
-            }}
-          >
-            ✕
-          </button>
+        <div className="space-y-1 mt-2">
+          <div className="flex items-center gap-3">
+            <select
+              value={addForm.dayOfWeek}
+              onChange={(e) => {
+                setAddError(null);
+                setAddForm((f) => ({ ...f, dayOfWeek: e.target.value }));
+              }}
+              style={{ ...timeInputStyle, paddingRight: "0.5rem" }}
+            >
+              {availableDays.map((d) => (
+                <option key={d} value={d}>
+                  {DAYS_FULL[d]}
+                </option>
+              ))}
+            </select>
+            {(() => {
+              const salon = salonHoursForDay(parseInt(addForm.dayOfWeek, 10));
+              return (
+                <>
+                  <input
+                    type="time"
+                    value={addForm.start}
+                    min={salon?.open}
+                    max={salon?.close}
+                    onChange={(e) => {
+                      setAddError(null);
+                      setAddForm((f) => ({ ...f, start: e.target.value }));
+                    }}
+                    style={timeInputStyle}
+                  />
+                  <span
+                    className="font-sans text-xs"
+                    style={{ color: "var(--muted-foreground)" }}
+                  >
+                    —
+                  </span>
+                  <input
+                    type="time"
+                    value={addForm.end}
+                    min={salon?.open}
+                    max={salon?.close}
+                    onChange={(e) => {
+                      setAddError(null);
+                      setAddForm((f) => ({ ...f, end: e.target.value }));
+                    }}
+                    style={timeInputStyle}
+                  />
+                  {salon && (
+                    <span
+                      className="font-sans text-xs"
+                      style={{ color: "var(--muted-foreground)" }}
+                    >
+                      ({salon.open} – {salon.close})
+                    </span>
+                  )}
+                </>
+              );
+            })()}
+            <button
+              onClick={handleAdd}
+              disabled={isPending || availableDays.length === 0}
+              className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+              style={{ background: "var(--charcoal)", color: "#fff" }}
+            >
+              Ajouter
+            </button>
+            <button
+              onClick={() => {
+                setShowAdd(false);
+                setAddError(null);
+              }}
+              disabled={isPending}
+              className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+              style={{
+                border: "1px solid var(--border)",
+                color: "var(--foreground)",
+              }}
+            >
+              ✕
+            </button>
+          </div>
+          {addError && (
+            <p
+              className="font-sans text-xs"
+              style={{ color: "var(--destructive)" }}
+            >
+              {addError}
+            </p>
+          )}
         </div>
       ) : (
         availableDays.length > 0 && (
