@@ -452,30 +452,38 @@ function BarberAvailabilitiesPanel({
   function handleSave(a: Availability) {
     if (validateTimes(a.day_of_week, editForm.start, editForm.end)) return;
     startTransition(async () => {
-      await upsertAvailability({
+      const result = await upsertAvailability({
         barberId,
         dayOfWeek: a.day_of_week,
         startTime: editForm.start,
         endTime: editForm.end,
         id: a.id,
       });
-      setAvailabilities((prev) =>
-        prev.map((x) =>
-          x.id === a.id
-            ? { ...x, start_time: editForm.start, end_time: editForm.end }
-            : x,
-        ),
-      );
-      setEditingId(null);
-      toast.success("Disponibilité enregistrée.");
+      if (result.success) {
+        setAvailabilities((prev) =>
+          prev.map((x) =>
+            x.id === a.id
+              ? { ...x, start_time: editForm.start, end_time: editForm.end }
+              : x,
+          ),
+        );
+        setEditingId(null);
+        toast.success("Disponibilité enregistrée.");
+      } else {
+        toast.error("Erreur lors de la sauvegarde.");
+      }
     });
   }
 
   function handleDelete(id: string) {
     startTransition(async () => {
-      await deleteAvailability(id);
-      setAvailabilities((prev) => prev.filter((a) => a.id !== id));
-      toast.success("Disponibilité supprimée.");
+      const result = await deleteAvailability(id);
+      if (result.success) {
+        setAvailabilities((prev) => prev.filter((a) => a.id !== id));
+        toast.success("Disponibilité supprimée.");
+      } else {
+        toast.error("Erreur lors de la suppression.");
+      }
     });
   }
 
