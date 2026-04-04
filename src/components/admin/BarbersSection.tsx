@@ -534,13 +534,7 @@ function BarberAvailabilitiesPanel({
   };
 
   return (
-    <div
-      style={{
-        borderTop: "1px solid var(--border)",
-        padding: "1rem 1rem 1rem 1.5rem",
-        background: "var(--secondary)",
-      }}
-    >
+    <div>
       {sorted.length === 0 && !showAdd && (
         <p
           className="font-sans text-sm mb-3"
@@ -866,13 +860,7 @@ function BarberInlineEditPanel({
   }
 
   return (
-    <div
-      style={{
-        borderTop: "1px solid var(--border)",
-        padding: "1rem 1rem 1rem 1.5rem",
-        background: "var(--secondary)",
-      }}
-    >
+    <div>
       <div className="space-y-4 max-w-md">
         <div>
           <label
@@ -1077,13 +1065,7 @@ function VacationsPanel({
   };
 
   return (
-    <div
-      style={{
-        borderTop: "1px solid var(--border)",
-        padding: "1rem 1rem 1rem 1.5rem",
-        background: "var(--secondary)",
-      }}
-    >
+    <div>
       <div
         className="font-sans text-xs tracking-widest uppercase mb-3"
         style={{ color: "var(--muted-foreground)" }}
