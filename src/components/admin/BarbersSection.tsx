@@ -84,6 +84,14 @@ const inputStyle = {
   outline: "none",
 } as const;
 
+// Compact variant for inline time/date pickers inside list rows
+const compactInputStyle: React.CSSProperties = {
+  ...inputStyle,
+  padding: "0.25rem 0.5rem",
+  fontSize: "0.8125rem",
+  fontFamily: "var(--font-jost, sans-serif)",
+};
+
 export default function BarbersSection({
   salonId,
   barbers,
@@ -331,7 +339,6 @@ export default function BarbersSection({
               style={{
                 border: "1px solid var(--border)",
                 color: "var(--foreground)",
-                borderRadius: "2px",
               }}
             >
               Annuler
@@ -522,17 +529,6 @@ function BarberAvailabilitiesPanel({
     return ord(a.day_of_week) - ord(b.day_of_week);
   });
 
-  const timeInputStyle: React.CSSProperties = {
-    background: "var(--background)",
-    border: "1px solid var(--border)",
-    color: "var(--foreground)",
-    borderRadius: "2px",
-    outline: "none",
-    padding: "0.25rem 0.5rem",
-    fontSize: "0.8125rem",
-    fontFamily: "var(--font-jost, sans-serif)",
-  };
-
   return (
     <div>
       {sorted.length === 0 && !showAdd && (
@@ -568,7 +564,7 @@ function BarberAvailabilitiesPanel({
                   onChange={(e) =>
                     setEditForm((f) => ({ ...f, start: e.target.value }))
                   }
-                  style={timeInputStyle}
+                  style={compactInputStyle}
                 />
                 <span
                   className="font-sans text-xs"
@@ -584,7 +580,7 @@ function BarberAvailabilitiesPanel({
                   onChange={(e) =>
                     setEditForm((f) => ({ ...f, end: e.target.value }))
                   }
-                  style={timeInputStyle}
+                  style={compactInputStyle}
                 />
                 <button
                   onClick={() => handleSave(a)}
@@ -696,7 +692,7 @@ function BarberAvailabilitiesPanel({
               onChange={(e) =>
                 setAddForm((f) => ({ ...f, dayOfWeek: e.target.value }))
               }
-              style={{ ...timeInputStyle, paddingRight: "0.5rem" }}
+              style={{ ...compactInputStyle, paddingRight: "0.5rem" }}
             >
               {availableDays.map((d) => (
                 <option key={d} value={d}>
@@ -716,7 +712,7 @@ function BarberAvailabilitiesPanel({
                     onChange={(e) =>
                       setAddForm((f) => ({ ...f, start: e.target.value }))
                     }
-                    style={timeInputStyle}
+                    style={compactInputStyle}
                   />
                   <span
                     className="font-sans text-xs"
@@ -732,7 +728,7 @@ function BarberAvailabilitiesPanel({
                     onChange={(e) =>
                       setAddForm((f) => ({ ...f, end: e.target.value }))
                     }
-                    style={timeInputStyle}
+                    style={compactInputStyle}
                   />
                   {salon && (
                     <span
@@ -764,7 +760,7 @@ function BarberAvailabilitiesPanel({
                 color: "var(--foreground)",
               }}
             >
-              ✕
+              Annuler
             </button>
           </div>
           {addLiveError && (
@@ -846,8 +842,6 @@ function BarberInlineEditPanel({
   }
 
   function handleDelete() {
-    if (!confirm("Supprimer ce coiffeur ? Cette action est irréversible."))
-      return;
     startTransition(async () => {
       const res = await deleteBarber(barber.id);
       if (res.success) {
@@ -861,7 +855,7 @@ function BarberInlineEditPanel({
 
   return (
     <div>
-      <div className="space-y-4 max-w-md">
+      <div className="space-y-4">
         <div>
           <label
             className="block font-sans text-xs tracking-widest uppercase mb-1"
@@ -929,11 +923,11 @@ function BarberInlineEditPanel({
           </div>
         )}
 
-        <div className="flex items-center gap-3 pt-1">
+        <div className="flex gap-2">
           <button
             onClick={handleSave}
             disabled={isPending}
-            className="font-sans text-xs tracking-widest uppercase px-5 py-2 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
             style={{ background: "var(--charcoal)", color: "#fff" }}
           >
             {isPending ? "En cours…" : "Enregistrer"}
@@ -941,7 +935,7 @@ function BarberInlineEditPanel({
           <button
             onClick={onClose}
             disabled={isPending}
-            className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+            className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
             style={{
               border: "1px solid var(--border)",
               color: "var(--foreground)",
@@ -949,18 +943,26 @@ function BarberInlineEditPanel({
           >
             Annuler
           </button>
-          <button
-            onClick={handleDelete}
-            disabled={isPending}
-            className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50 ml-auto"
-            style={{
-              border: "1px solid var(--destructive)",
-              color: "var(--destructive)",
-            }}
-          >
-            Supprimer
-          </button>
         </div>
+      </div>
+      <div
+        style={{
+          marginTop: "1.5rem",
+          paddingTop: "1rem",
+          borderTop: "1px solid var(--border)",
+        }}
+      >
+        <button
+          onClick={handleDelete}
+          disabled={isPending}
+          className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+          style={{
+            border: "1px solid var(--destructive)",
+            color: "var(--destructive)",
+          }}
+        >
+          Supprimer le coiffeur
+        </button>
       </div>
     </div>
   );
@@ -1053,26 +1055,8 @@ function VacationsPanel({
     });
   }
 
-  const timeInputStyle: React.CSSProperties = {
-    background: "var(--background)",
-    border: "1px solid var(--border)",
-    color: "var(--foreground)",
-    borderRadius: "2px",
-    outline: "none",
-    padding: "0.25rem 0.5rem",
-    fontSize: "0.8125rem",
-    fontFamily: "var(--font-jost, sans-serif)",
-  };
-
   return (
     <div>
-      <div
-        className="font-sans text-xs tracking-widest uppercase mb-3"
-        style={{ color: "var(--muted-foreground)" }}
-      >
-        Périodes de congé
-      </div>
-
       {ranges.length === 0 && (
         <p
           className="font-sans text-sm mb-3"
@@ -1125,7 +1109,7 @@ function VacationsPanel({
             setStartDate(e.target.value);
             if (endDate && e.target.value > endDate) setEndDate(e.target.value);
           }}
-          style={timeInputStyle}
+          style={compactInputStyle}
         />
         <span
           className="font-sans text-xs"
@@ -1138,7 +1122,7 @@ function VacationsPanel({
           value={endDate}
           min={startDate || today}
           onChange={(e) => setEndDate(e.target.value)}
-          style={timeInputStyle}
+          style={compactInputStyle}
         />
         <button
           onClick={handleAdd}
