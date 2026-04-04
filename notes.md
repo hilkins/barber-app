@@ -22,12 +22,12 @@
 
 - [x] Should have weekly, monthly, yearly, all time, date range KPI
 - [x] Add a bunch of relevant KPIS:
-- [ ] occupancy rates per relevant format: day of the week, weekly, monthly
+- [x] occupancy rates per relevant format: day of the week, weekly, monthly
 - [x] number of clients: per day, week, month
 - [x] number of appointment
 - [x] Statistics about no-show
 - [x] Number of one-time client ? reccuring client  ?
-- [ ] Average time between appointment ?
+- [x] Average time between appointment ?
 - [x] Statistics per services / service category ?
 - [x] Should show relevant KPI as graphs
 
