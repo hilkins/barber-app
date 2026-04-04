@@ -322,7 +322,10 @@ export default function BarbersSection({
               {isPending ? "En cours…" : "Inviter"}
             </button>
             <button
-              onClick={() => setModal(null)}
+              onClick={() => {
+                setModal(null);
+                setAddForm(defaultAddForm);
+              }}
               disabled={isPending}
               className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
               style={{
