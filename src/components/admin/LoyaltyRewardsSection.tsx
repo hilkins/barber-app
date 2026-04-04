@@ -1,7 +1,6 @@
 "use client";
 
 import { useTransition, useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { upsertLoyaltyReward, deleteLoyaltyReward } from "@/actions/admin";
 import Modal from "./Modal";
@@ -53,7 +52,6 @@ function rewardToForm(r: Reward): FormState {
 }
 
 export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [editingReward, setEditingReward] = useState<Reward | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -91,7 +89,6 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
         toast.success("Récompense ajoutée.");
         setShowAddModal(false);
         setForm(defaultForm);
-        router.refresh();
       } else {
         toast.error("Erreur lors de l'ajout.");
       }
@@ -117,7 +114,6 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
       if (result.success) {
         toast.success("Récompense mise à jour.");
         setEditingReward(null);
-        router.refresh();
       } else {
         toast.error("Erreur lors de la mise à jour.");
       }
@@ -130,7 +126,6 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
       if (result.success) {
         toast.success("Récompense supprimée.");
         setEditingReward(null);
-        router.refresh();
       } else {
         toast.error("Erreur lors de la suppression.");
       }
@@ -150,7 +145,6 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
         toast.success(
           reward.is_active ? "Récompense désactivée." : "Récompense activée.",
         );
-        router.refresh();
       } else {
         toast.error("Erreur lors du changement de statut.");
       }
