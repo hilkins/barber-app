@@ -78,6 +78,7 @@ export default function Modal({
           </h2>
           <button
             onClick={onClose}
+            aria-label="Fermer"
             className="font-sans text-sm transition-opacity hover:opacity-60"
             style={{ color: "var(--muted-foreground)" }}
           >
