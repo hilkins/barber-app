@@ -16,6 +16,7 @@ import {
   addVacationPeriod,
   deleteVacationRange,
 } from "@/actions/availability";
+import Modal from "./Modal";
 
 type Barber = {
   id: string;
@@ -48,6 +49,13 @@ type Props = {
   exceptionsByBarber: Record<string, { id: string; date: string }[]>;
   openingHours: Record<string, DayHours>;
 };
+
+type BarberModal =
+  | { type: "add" }
+  | { type: "edit"; barberId: string }
+  | { type: "availability"; barberId: string }
+  | { type: "vacation"; barberId: string }
+  | null;
 
 type AddFormState = {
   name: string;
@@ -86,11 +94,8 @@ export default function BarbersSection({
   openingHours,
 }: Props) {
   const [isPending, startTransition] = useTransition();
-  const [showAddForm, setShowAddForm] = useState(false);
   const [addForm, setAddForm] = useState<AddFormState>(defaultAddForm);
-  const [expandedBarberId, setExpandedBarberId] = useState<string | null>(null);
-  const [editingBarberId, setEditingBarberId] = useState<string | null>(null);
-  const [vacationBarberId, setVacationBarberId] = useState<string | null>(null);
+  const [modal, setModal] = useState<BarberModal>(null);
 
   function handleAddFormChange(field: keyof AddFormState, value: string) {
     setAddForm((prev) => ({ ...prev, [field]: value }));
@@ -111,7 +116,7 @@ export default function BarbersSection({
       });
       if (result.success) {
         toast.success("Invitation envoyée.");
-        setShowAddForm(false);
+        setModal(null);
         setAddForm(defaultAddForm);
       } else {
         toast.error(result.error ?? "Erreur lors de l'invitation.");
@@ -120,7 +125,7 @@ export default function BarbersSection({
   }
 
   return (
-    <div>
+    <>
       <div className="flex justify-between items-start mb-2">
         <h1
           className="font-serif font-light text-3xl"
@@ -128,123 +133,19 @@ export default function BarbersSection({
         >
           Coiffeurs
         </h1>
-        {!showAddForm && (
-          <button
-            onClick={() => setShowAddForm(true)}
-            disabled={isPending}
-            className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-            style={{ background: "var(--charcoal)", color: "#fff" }}
-          >
-            Ajouter un coiffeur
-          </button>
-        )}
+        <button
+          onClick={() => {
+            setAddForm(defaultAddForm);
+            setModal({ type: "add" });
+          }}
+          disabled={isPending}
+          className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+          style={{ background: "var(--charcoal)", color: "#fff" }}
+        >
+          Ajouter un coiffeur
+        </button>
       </div>
       <div className="gold-rule mb-8" />
-
-      {showAddForm && (
-        <div
-          className="p-5 mb-6"
-          style={{
-            background: "var(--card)",
-            border: "1px solid var(--border)",
-            borderRadius: "2px",
-          }}
-        >
-          <h2
-            className="font-serif font-light text-xl mb-4"
-            style={{ color: "var(--charcoal)" }}
-          >
-            Nouveau coiffeur
-          </h2>
-          <div className="space-y-4 max-w-md">
-            <div>
-              <label
-                htmlFor="barberName"
-                className="block font-sans text-xs tracking-widest uppercase mb-1"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                Nom
-              </label>
-              <input
-                id="barberName"
-                type="text"
-                value={addForm.name}
-                onChange={(e) => handleAddFormChange("name", e.target.value)}
-                disabled={isPending}
-                placeholder="Prénom Nom"
-                className="w-full font-sans text-sm px-3 py-2"
-                style={inputStyle}
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="barberEmail"
-                className="block font-sans text-xs tracking-widest uppercase mb-1"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                Email
-              </label>
-              <input
-                id="barberEmail"
-                type="email"
-                value={addForm.email}
-                onChange={(e) => handleAddFormChange("email", e.target.value)}
-                disabled={isPending}
-                placeholder="coiffeur@example.com"
-                className="w-full font-sans text-sm px-3 py-2"
-                style={inputStyle}
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="bio"
-                className="block font-sans text-xs tracking-widest uppercase mb-1"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                Bio
-              </label>
-              <textarea
-                id="bio"
-                value={addForm.bio}
-                onChange={(e) => handleAddFormChange("bio", e.target.value)}
-                disabled={isPending}
-                rows={3}
-                placeholder="Présentation du coiffeur…"
-                className="w-full font-sans text-sm px-3 py-2"
-                style={inputStyle}
-              />
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                onClick={submitAdd}
-                disabled={isPending}
-                className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-                style={{ background: "var(--charcoal)", color: "#fff" }}
-              >
-                {isPending ? "En cours…" : "Inviter"}
-              </button>
-              <button
-                onClick={() => {
-                  setShowAddForm(false);
-                  setAddForm(defaultAddForm);
-                }}
-                disabled={isPending}
-                className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                style={{
-                  border: "1px solid var(--border)",
-                  color: "var(--foreground)",
-                  borderRadius: "2px",
-                }}
-              >
-                Annuler
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       <div className="space-y-3">
         {barbers.length === 0 && (
@@ -258,124 +159,222 @@ export default function BarbersSection({
         {barbers.map((b) => (
           <div
             key={b.id}
+            className="p-4 flex justify-between items-center"
             style={{
               background: "var(--card)",
               border: "1px solid var(--border)",
               borderRadius: "2px",
             }}
           >
-            {/* Barber header row */}
-            <div className="p-4 flex justify-between items-center">
-              <div>
+            <div>
+              <div
+                className="font-sans font-medium text-sm"
+                style={{ color: "var(--foreground)" }}
+              >
+                {b.users?.full_name ?? "—"}
+              </div>
+              <div
+                className="font-sans text-xs mt-0.5"
+                style={{ color: "var(--muted-foreground)" }}
+              >
+                {b.users?.email}
+              </div>
+              {b.bio && (
                 <div
-                  className="font-sans font-medium text-sm"
-                  style={{ color: "var(--foreground)" }}
-                >
-                  {b.users?.full_name ?? "—"}
-                </div>
-                <div
-                  className="font-sans text-xs mt-0.5"
+                  className="font-sans text-xs mt-1"
                   style={{ color: "var(--muted-foreground)" }}
                 >
-                  {b.users?.email}
+                  {b.bio}
                 </div>
-                {b.bio && (
-                  <div
-                    className="font-sans text-xs mt-1"
-                    style={{ color: "var(--muted-foreground)" }}
-                  >
-                    {b.bio}
-                  </div>
-                )}
-              </div>
-              <div className="flex items-center gap-3">
-                <span
-                  className="font-sans text-xs px-2 py-1"
-                  style={
-                    b.is_active
-                      ? {
-                          background: "oklch(0.715 0.098 78 / 0.12)",
-                          color: "oklch(0.58 0.098 78)",
-                          borderRadius: "2px",
-                        }
-                      : {
-                          background: "var(--muted)",
-                          color: "var(--muted-foreground)",
-                          borderRadius: "2px",
-                        }
-                  }
-                >
-                  {b.is_active ? "Actif" : "Inactif"}
-                </span>
-                <button
-                  onClick={() =>
-                    setExpandedBarberId(expandedBarberId === b.id ? null : b.id)
-                  }
-                  className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
-                  style={{
-                    border: "1px solid var(--border)",
-                    color: "var(--foreground)",
-                  }}
-                >
-                  Disponibilités
-                </button>
-                <button
-                  onClick={() =>
-                    setVacationBarberId(vacationBarberId === b.id ? null : b.id)
-                  }
-                  className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
-                  style={{
-                    border: "1px solid var(--border)",
-                    color: "var(--foreground)",
-                  }}
-                >
-                  Congés
-                </button>
-                <button
-                  onClick={() =>
-                    setEditingBarberId(editingBarberId === b.id ? null : b.id)
-                  }
-                  className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
-                  style={{
-                    border: "1px solid var(--border)",
-                    color: "var(--foreground)",
-                  }}
-                >
-                  Modifier
-                </button>
-              </div>
+              )}
             </div>
-
-            {/* Availability panel */}
-            {expandedBarberId === b.id && (
-              <BarberAvailabilitiesPanel
-                barberId={b.id}
-                initialAvailabilities={availabilitiesByBarber[b.id] ?? []}
-                openingHours={openingHours}
-              />
-            )}
-
-            {/* Vacation panel */}
-            {vacationBarberId === b.id && (
-              <VacationsPanel
-                barberId={b.id}
-                initialExceptions={exceptionsByBarber[b.id] ?? []}
-              />
-            )}
-
-            {/* Inline edit panel */}
-            {editingBarberId === b.id && (
-              <BarberInlineEditPanel
-                barber={b}
-                allServices={allServices}
-                initialAssignedIds={assignedServicesByBarber[b.id] ?? []}
-                onClose={() => setEditingBarberId(null)}
-              />
-            )}
+            <div className="flex items-center gap-3">
+              <span
+                className="font-sans text-xs px-2 py-1"
+                style={
+                  b.is_active
+                    ? {
+                        background: "oklch(0.715 0.098 78 / 0.12)",
+                        color: "oklch(0.58 0.098 78)",
+                        borderRadius: "2px",
+                      }
+                    : {
+                        background: "var(--muted)",
+                        color: "var(--muted-foreground)",
+                        borderRadius: "2px",
+                      }
+                }
+              >
+                {b.is_active ? "Actif" : "Inactif"}
+              </span>
+              <button
+                onClick={() =>
+                  setModal({ type: "availability", barberId: b.id })
+                }
+                className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+                style={{
+                  border: "1px solid var(--border)",
+                  color: "var(--foreground)",
+                }}
+              >
+                Disponibilités
+              </button>
+              <button
+                onClick={() => setModal({ type: "vacation", barberId: b.id })}
+                className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+                style={{
+                  border: "1px solid var(--border)",
+                  color: "var(--foreground)",
+                }}
+              >
+                Congés
+              </button>
+              <button
+                onClick={() => setModal({ type: "edit", barberId: b.id })}
+                className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+                style={{
+                  border: "1px solid var(--border)",
+                  color: "var(--foreground)",
+                }}
+              >
+                Modifier
+              </button>
+            </div>
           </div>
         ))}
       </div>
-    </div>
+
+      {/* Add barber modal */}
+      <Modal
+        open={modal?.type === "add"}
+        onClose={() => setModal(null)}
+        title="Nouveau coiffeur"
+        width="sm"
+      >
+        <div className="space-y-4">
+          <div>
+            <label
+              htmlFor="barberName"
+              className="block font-sans text-xs tracking-widest uppercase mb-1"
+              style={{ color: "var(--muted-foreground)" }}
+            >
+              Nom
+            </label>
+            <input
+              id="barberName"
+              type="text"
+              value={addForm.name}
+              onChange={(e) => handleAddFormChange("name", e.target.value)}
+              disabled={isPending}
+              placeholder="Prénom Nom"
+              className="w-full font-sans text-sm px-3 py-2"
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="barberEmail"
+              className="block font-sans text-xs tracking-widest uppercase mb-1"
+              style={{ color: "var(--muted-foreground)" }}
+            >
+              Email
+            </label>
+            <input
+              id="barberEmail"
+              type="email"
+              value={addForm.email}
+              onChange={(e) => handleAddFormChange("email", e.target.value)}
+              disabled={isPending}
+              placeholder="coiffeur@example.com"
+              className="w-full font-sans text-sm px-3 py-2"
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="bio"
+              className="block font-sans text-xs tracking-widest uppercase mb-1"
+              style={{ color: "var(--muted-foreground)" }}
+            >
+              Bio
+            </label>
+            <textarea
+              id="bio"
+              value={addForm.bio}
+              onChange={(e) => handleAddFormChange("bio", e.target.value)}
+              disabled={isPending}
+              rows={3}
+              placeholder="Présentation du coiffeur…"
+              className="w-full font-sans text-sm px-3 py-2"
+              style={inputStyle}
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={submitAdd}
+              disabled={isPending}
+              className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+              style={{ background: "var(--charcoal)", color: "#fff" }}
+            >
+              {isPending ? "En cours…" : "Inviter"}
+            </button>
+            <button
+              onClick={() => setModal(null)}
+              disabled={isPending}
+              className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+              style={{
+                border: "1px solid var(--border)",
+                color: "var(--foreground)",
+                borderRadius: "2px",
+              }}
+            >
+              Annuler
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Availability modal */}
+      {modal?.type === "availability" && (
+        <Modal
+          open
+          onClose={() => setModal(null)}
+          title="Disponibilités hebdomadaires"
+        >
+          <BarberAvailabilitiesPanel
+            barberId={modal.barberId}
+            initialAvailabilities={availabilitiesByBarber[modal.barberId] ?? []}
+            openingHours={openingHours}
+          />
+        </Modal>
+      )}
+
+      {/* Vacation modal */}
+      {modal?.type === "vacation" && (
+        <Modal
+          open
+          onClose={() => setModal(null)}
+          title="Congés & indisponibilités"
+        >
+          <VacationsPanel
+            barberId={modal.barberId}
+            initialExceptions={exceptionsByBarber[modal.barberId] ?? []}
+          />
+        </Modal>
+      )}
+
+      {/* Edit barber modal */}
+      {modal?.type === "edit" && (
+        <Modal open onClose={() => setModal(null)} title="Modifier le coiffeur">
+          <BarberInlineEditPanel
+            barber={barbers.find((b) => b.id === modal.barberId)!}
+            allServices={allServices}
+            initialAssignedIds={assignedServicesByBarber[modal.barberId] ?? []}
+            onClose={() => setModal(null)}
+          />
+        </Modal>
+      )}
+    </>
   );
 }
 
