@@ -19,7 +19,9 @@ export default async function AdminDashboard({
 
   const { data: salon } = await admin
     .from("salons")
-    .select("id, name, address, phone, cancellation_window_hours")
+    .select(
+      "id, name, address, phone, cancellation_window_hours, opening_hours",
+    )
     .limit(1)
     .single();
   const salonId = salon?.id ?? "";
@@ -128,6 +130,11 @@ export default async function AdminDashboard({
         address: salon?.address ?? null,
         phone: salon?.phone ?? null,
         cancellation_window_hours: salon?.cancellation_window_hours ?? 24,
+        opening_hours:
+          (salon?.opening_hours as Record<
+            string,
+            { open: string; close: string }
+          >) ?? {},
       },
       availabilitiesByBarber,
       assignedServicesByBarber,

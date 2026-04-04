@@ -13,6 +13,28 @@ export async function GET(req: NextRequest) {
 
   const admin = createAdminClient();
 
+  // Fetch salon opening hours once (used for both modes)
+  const resolvedSalonId =
+    salonId ??
+    (barberId
+      ? await admin
+          .from("barbers")
+          .select("salon_id")
+          .eq("id", barberId)
+          .single()
+          .then((r) => r.data?.salon_id ?? null)
+      : null);
+
+  const openingHours: Record<string, { open: string; close: string }> =
+    resolvedSalonId
+      ? await admin
+          .from("salons")
+          .select("opening_hours")
+          .eq("id", resolvedSalonId)
+          .single()
+          .then((r) => (r.data?.opening_hours as any) ?? {})
+      : {};
+
   // Single-barber mode (existing behaviour)
   if (barberId) {
     const [{ data: avails }, { data: exceptions }, { data: bookings }] =
@@ -39,6 +61,7 @@ export async function GET(req: NextRequest) {
       existingBookings: bookings ?? [],
       serviceDurationMin: duration,
       date: new Date(date + "T00:00:00Z"),
+      openingHours,
     });
     return NextResponse.json(slots);
   }
@@ -87,6 +110,7 @@ export async function GET(req: NextRequest) {
           existingBookings: bookings ?? [],
           serviceDurationMin: duration,
           date: dateObj,
+          openingHours,
         }),
       };
     }),

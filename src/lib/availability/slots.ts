@@ -30,6 +30,7 @@ interface Options {
   existingBookings: ExistingBooking[];
   serviceDurationMin: number;
   date: Date;
+  openingHours?: Record<string, { open: string; close: string }>;
 }
 
 function timeToMinutes(time: string) {
@@ -51,6 +52,7 @@ export function generateSlots({
   existingBookings,
   serviceDurationMin,
   date,
+  openingHours,
 }: Options): Slot[] {
   // Use UTC day/date to avoid timezone shifts when date is created from ISO string (midnight UTC)
   const dayOfWeek = date.getUTCDay();
@@ -59,10 +61,23 @@ export function generateSlots({
   if (exception?.unavailable_all_day) return [];
   const avail = availabilities.find((a) => a.day_of_week === dayOfWeek);
   if (!avail) return [];
+
+  // If opening hours are configured for this day, restrict to those bounds.
+  // If the day is absent from openingHours but openingHours is non-empty,
+  // the salon is closed that day.
+  const salonDay = openingHours?.[String(dayOfWeek)];
+  if (openingHours && Object.keys(openingHours).length > 0 && !salonDay)
+    return [];
+
   const startTime = exception?.start_time ?? avail.start_time;
   const endTime = exception?.end_time ?? avail.end_time;
-  const startMin = timeToMinutes(startTime);
-  const endMin = timeToMinutes(endTime);
+  let startMin = timeToMinutes(startTime);
+  let endMin = timeToMinutes(endTime);
+
+  if (salonDay) {
+    startMin = Math.max(startMin, timeToMinutes(salonDay.open));
+    endMin = Math.min(endMin, timeToMinutes(salonDay.close));
+  }
   // Base timestamp: midnight in the salon's timezone (Europe/Paris).
   // Using Temporal ensures this is always correct regardless of server timezone.
   const baseMs =

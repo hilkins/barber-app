@@ -288,6 +288,7 @@ export async function upsertSalonSettings(data: {
   address?: string;
   phone?: string;
   cancellationWindowHours?: number;
+  openingHours?: Record<string, { open: string; close: string }>;
 }) {
   await requireRole("owner");
   const admin = createAdminClient();
@@ -299,6 +300,9 @@ export async function upsertSalonSettings(data: {
       ...(data.phone !== undefined && { phone: data.phone }),
       ...(data.cancellationWindowHours !== undefined && {
         cancellation_window_hours: data.cancellationWindowHours,
+      }),
+      ...(data.openingHours !== undefined && {
+        opening_hours: data.openingHours,
       }),
     })
     .eq("id", data.id);
