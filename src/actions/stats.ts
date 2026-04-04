@@ -223,24 +223,30 @@ export async function getStatsData(period: Period): Promise<StatsData> {
   );
 
   // --- Client retention + avg gap between visits (all-time, one pass) ---
-  const visitsByClient = new Map<string, number[]>();
+  // Collect unique visit DATES per client (a client with two bookings on the
+  // same day counts as a single visit — e.g. different barbers same day).
+  // allCompleted is sorted by start_at asc, so per-client dates are in order.
+  const visitDaysByClient = new Map<string, number[]>();
   for (const b of allCompleted ?? []) {
     if (!b.client_id) continue;
-    const arr = visitsByClient.get(b.client_id) ?? [];
-    arr.push(new Date(b.start_at).getTime());
-    visitsByClient.set(b.client_id, arr);
+    const dayTs = new Date(b.start_at.slice(0, 10)).getTime();
+    const arr = visitDaysByClient.get(b.client_id) ?? [];
+    if (arr.length === 0 || arr[arr.length - 1] !== dayTs) {
+      arr.push(dayTs);
+    }
+    visitDaysByClient.set(b.client_id, arr);
   }
   let oneTime = 0;
   let recurring = 0;
   const gaps: number[] = [];
-  for (const timestamps of visitsByClient.values()) {
-    if (timestamps.length === 1) {
+  for (const days of visitDaysByClient.values()) {
+    if (days.length === 1) {
       oneTime++;
       continue;
     }
     recurring++;
-    for (let i = 1; i < timestamps.length; i++) {
-      gaps.push((timestamps[i] - timestamps[i - 1]) / (1000 * 60 * 60 * 24));
+    for (let i = 1; i < days.length; i++) {
+      gaps.push((days[i] - days[i - 1]) / (1000 * 60 * 60 * 24));
     }
   }
   const avgDaysBetweenVisits: number | null =
