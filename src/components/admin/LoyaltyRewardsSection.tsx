@@ -4,6 +4,7 @@ import { useTransition, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { upsertLoyaltyReward, deleteLoyaltyReward } from "@/actions/admin";
+import Modal from "./Modal";
 
 type Reward = {
   id: string;
@@ -54,58 +55,42 @@ function rewardToForm(r: Reward): FormState {
 export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [addForm, setAddForm] = useState<FormState>(defaultForm);
-  const [editForms, setEditForms] = useState<Record<string, FormState>>({});
+  const [editingReward, setEditingReward] = useState<Reward | null>(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [form, setForm] = useState<FormState>(defaultForm);
 
-  function startEdit(reward: Reward) {
-    setEditingId(reward.id);
-    setEditForms((prev) => ({ ...prev, [reward.id]: rewardToForm(reward) }));
+  function openAdd() {
+    setForm(defaultForm);
+    setShowAddModal(true);
   }
 
-  function cancelEdit() {
-    setEditingId(null);
+  function openEdit(reward: Reward) {
+    setForm(rewardToForm(reward));
+    setEditingReward(reward);
   }
 
-  function handleAddFormChange(
-    field: keyof FormState,
-    value: string | boolean,
-  ) {
-    setAddForm((prev) => ({ ...prev, [field]: value }));
-  }
-
-  function handleEditFormChange(
-    id: string,
-    field: keyof FormState,
-    value: string | boolean,
-  ) {
-    setEditForms((prev) => ({
-      ...prev,
-      [id]: { ...prev[id], [field]: value },
-    }));
+  function handleFormChange(field: keyof FormState, value: string | boolean) {
+    setForm((prev) => ({ ...prev, [field]: value }));
   }
 
   function submitAdd() {
-    const description = addForm.description.trim();
-    const stampsRequired = parseInt(addForm.stampsRequired, 10);
-
+    const description = form.description.trim();
+    const stampsRequired = parseInt(form.stampsRequired, 10);
     if (!description || isNaN(stampsRequired) || stampsRequired < 1) {
       toast.error("Veuillez remplir tous les champs correctement.");
       return;
     }
-
     startTransition(async () => {
       const result = await upsertLoyaltyReward({
         salonId,
         rewardDescription: description,
         stampsRequired,
-        isActive: addForm.isActive,
+        isActive: form.isActive,
       });
       if (result.success) {
         toast.success("Récompense ajoutée.");
-        setShowAddForm(false);
-        setAddForm(defaultForm);
+        setShowAddModal(false);
+        setForm(defaultForm);
         router.refresh();
       } else {
         toast.error("Erreur lors de l'ajout.");
@@ -113,19 +98,17 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
     });
   }
 
-  function submitEdit(id: string) {
-    const form = editForms[id];
+  function submitEdit() {
+    if (!editingReward) return;
     const description = form.description.trim();
     const stampsRequired = parseInt(form.stampsRequired, 10);
-
     if (!description || isNaN(stampsRequired) || stampsRequired < 1) {
       toast.error("Veuillez remplir tous les champs correctement.");
       return;
     }
-
     startTransition(async () => {
       const result = await upsertLoyaltyReward({
-        id,
+        id: editingReward.id,
         salonId,
         rewardDescription: description,
         stampsRequired,
@@ -133,7 +116,7 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
       });
       if (result.success) {
         toast.success("Récompense mise à jour.");
-        setEditingId(null);
+        setEditingReward(null);
         router.refresh();
       } else {
         toast.error("Erreur lors de la mise à jour.");
@@ -146,6 +129,7 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
       const result = await deleteLoyaltyReward(id);
       if (result.success) {
         toast.success("Récompense supprimée.");
+        setEditingReward(null);
         router.refresh();
       } else {
         toast.error("Erreur lors de la suppression.");
@@ -174,76 +158,36 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
   }
 
   return (
-    <div>
-      <div className="flex justify-between items-start mb-2">
-        <h1
-          className="font-serif font-light text-3xl"
-          style={{ color: "var(--charcoal)" }}
-        >
-          Récompenses fidélité
-        </h1>
-        {!showAddForm && !editingId && (
+    <>
+      <div>
+        <div className="flex justify-between items-start mb-2">
+          <h1
+            className="font-serif font-light text-3xl"
+            style={{ color: "var(--charcoal)" }}
+          >
+            Récompenses fidélité
+          </h1>
           <button
-            onClick={() => {
-              setShowAddForm(true);
-              setEditingId(null);
-            }}
+            onClick={openAdd}
             disabled={isPending}
             className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
             style={{ background: "var(--charcoal)", color: "#fff" }}
           >
             Ajouter
           </button>
-        )}
-      </div>
-      <div className="gold-rule mb-8" />
-
-      {showAddForm && (
-        <div className="p-5 mb-6" style={cardStyle}>
-          <h2
-            className="font-serif font-light text-xl mb-4"
-            style={{ color: "var(--charcoal)" }}
-          >
-            Nouvelle récompense
-          </h2>
-          <RewardForm
-            form={addForm}
-            onChange={handleAddFormChange}
-            onSubmit={submitAdd}
-            onCancel={() => {
-              setShowAddForm(false);
-              setAddForm(defaultForm);
-            }}
-            isPending={isPending}
-            submitLabel="Ajouter"
-            inputStyle={inputStyle}
-          />
         </div>
-      )}
+        <div className="gold-rule mb-8" />
 
-      <div className="space-y-3">
-        {rewards.map((reward) =>
-          editingId === reward.id ? (
-            <div key={reward.id} className="p-5" style={cardStyle}>
-              <h2
-                className="font-serif font-light text-xl mb-4"
-                style={{ color: "var(--charcoal)" }}
-              >
-                Modifier la récompense
-              </h2>
-              <RewardForm
-                form={editForms[reward.id] ?? rewardToForm(reward)}
-                onChange={(field, value) =>
-                  handleEditFormChange(reward.id, field, value)
-                }
-                onSubmit={() => submitEdit(reward.id)}
-                onCancel={cancelEdit}
-                isPending={isPending}
-                submitLabel="Enregistrer"
-                inputStyle={inputStyle}
-              />
-            </div>
-          ) : (
+        <div className="space-y-3">
+          {rewards.length === 0 && (
+            <p
+              className="font-sans text-sm py-8 text-center"
+              style={{ color: "var(--muted-foreground)" }}
+            >
+              Aucune récompense configurée
+            </p>
+          )}
+          {rewards.map((reward) => (
             <div
               key={reward.id}
               className="p-4 flex justify-between items-center"
@@ -283,17 +227,6 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
                   {reward.is_active ? "Actif" : "Inactif"}
                 </span>
                 <button
-                  onClick={() => startEdit(reward)}
-                  disabled={isPending}
-                  className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                  style={{
-                    border: "1px solid var(--border)",
-                    color: "var(--foreground)",
-                  }}
-                >
-                  Modifier
-                </button>
-                <button
                   onClick={() => handleToggleActive(reward)}
                   disabled={isPending}
                   className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
@@ -305,30 +238,77 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
                   {reward.is_active ? "Désactiver" : "Activer"}
                 </button>
                 <button
-                  onClick={() => handleDelete(reward.id)}
+                  onClick={() => openEdit(reward)}
                   disabled={isPending}
                   className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
                   style={{
-                    border: "1px solid var(--destructive)",
-                    color: "var(--destructive)",
+                    border: "1px solid var(--border)",
+                    color: "var(--foreground)",
                   }}
                 >
-                  Supprimer
+                  Modifier
                 </button>
               </div>
             </div>
-          ),
-        )}
-        {rewards.length === 0 && !showAddForm && (
-          <p
-            className="font-sans text-sm py-8 text-center"
-            style={{ color: "var(--muted-foreground)" }}
-          >
-            Aucune récompense configurée
-          </p>
-        )}
+          ))}
+        </div>
       </div>
-    </div>
+
+      {/* Add modal */}
+      <Modal
+        open={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        title="Nouvelle récompense"
+        width="sm"
+      >
+        <RewardForm
+          form={form}
+          onChange={handleFormChange}
+          onSubmit={submitAdd}
+          onCancel={() => setShowAddModal(false)}
+          isPending={isPending}
+          submitLabel="Ajouter"
+          inputStyle={inputStyle}
+        />
+      </Modal>
+
+      {/* Edit modal */}
+      <Modal
+        open={editingReward !== null}
+        onClose={() => setEditingReward(null)}
+        title="Modifier la récompense"
+        width="sm"
+      >
+        <RewardForm
+          form={form}
+          onChange={handleFormChange}
+          onSubmit={submitEdit}
+          onCancel={() => setEditingReward(null)}
+          isPending={isPending}
+          submitLabel="Enregistrer"
+          inputStyle={inputStyle}
+        />
+        <div
+          style={{
+            marginTop: "1.5rem",
+            paddingTop: "1rem",
+            borderTop: "1px solid var(--border)",
+          }}
+        >
+          <button
+            onClick={() => handleDelete(editingReward!.id)}
+            disabled={isPending}
+            className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+            style={{
+              border: "1px solid var(--destructive)",
+              color: "var(--destructive)",
+            }}
+          >
+            Supprimer la récompense
+          </button>
+        </div>
+      </Modal>
+    </>
   );
 }
 
