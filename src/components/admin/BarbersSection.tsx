@@ -247,7 +247,10 @@ export default function BarbersSection({
       {/* Add barber modal */}
       <Modal
         open={modal?.type === "add"}
-        onClose={() => setModal(null)}
+        onClose={() => {
+          setModal(null);
+          setAddForm(defaultAddForm);
+        }}
         title="Nouveau coiffeur"
         width="sm"
       >
@@ -527,13 +530,6 @@ function BarberAvailabilitiesPanel({
         background: "var(--secondary)",
       }}
     >
-      <div
-        className="font-sans text-xs tracking-widest uppercase mb-3"
-        style={{ color: "var(--muted-foreground)" }}
-      >
-        Disponibilités hebdomadaires
-      </div>
-
       {sorted.length === 0 && !showAdd && (
         <p
           className="font-sans text-sm mb-3"
@@ -866,13 +862,6 @@ function BarberInlineEditPanel({
         background: "var(--secondary)",
       }}
     >
-      <div
-        className="font-sans text-xs tracking-widest uppercase mb-3"
-        style={{ color: "var(--muted-foreground)" }}
-      >
-        Modifier le coiffeur
-      </div>
-
       <div className="space-y-4 max-w-md">
         <div>
           <label
