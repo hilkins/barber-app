@@ -417,14 +417,17 @@ function BarberAvailabilitiesPanel({
   );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ start: "", end: "" });
-  const [editError, setEditError] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [addForm, setAddForm] = useState({
     dayOfWeek: "1",
     start: "09:00",
     end: "18:00",
   });
-  const [addError, setAddError] = useState<string | null>(null);
+
+  // Live-derived validation errors (no saved state needed)
+  const addLiveError = showAdd
+    ? validateTimes(parseInt(addForm.dayOfWeek, 10), addForm.start, addForm.end)
+    : null;
 
   const usedDays = new Set(availabilities.map((a) => a.day_of_week));
   // If opening hours configured, only allow days where salon is open
@@ -435,7 +438,6 @@ function BarberAvailabilitiesPanel({
 
   function startEdit(a: Availability) {
     setEditingId(a.id);
-    setEditError(null);
     setEditForm({
       start: a.start_time.slice(0, 5),
       end: a.end_time.slice(0, 5),
@@ -443,12 +445,7 @@ function BarberAvailabilitiesPanel({
   }
 
   function handleSave(a: Availability) {
-    const err = validateTimes(a.day_of_week, editForm.start, editForm.end);
-    if (err) {
-      setEditError(err);
-      return;
-    }
-    setEditError(null);
+    if (validateTimes(a.day_of_week, editForm.start, editForm.end)) return;
     startTransition(async () => {
       await upsertAvailability({
         barberId,
@@ -478,13 +475,8 @@ function BarberAvailabilitiesPanel({
   }
 
   function handleAdd() {
+    if (addLiveError) return;
     const dow = parseInt(addForm.dayOfWeek, 10);
-    const err = validateTimes(dow, addForm.start, addForm.end);
-    if (err) {
-      setAddError(err);
-      return;
-    }
-    setAddError(null);
     startTransition(async () => {
       await upsertAvailability({
         barberId,
@@ -573,10 +565,9 @@ function BarberAvailabilitiesPanel({
                   value={editForm.start}
                   min={salon?.open}
                   max={salon?.close}
-                  onChange={(e) => {
-                    setEditError(null);
-                    setEditForm((f) => ({ ...f, start: e.target.value }));
-                  }}
+                  onChange={(e) =>
+                    setEditForm((f) => ({ ...f, start: e.target.value }))
+                  }
                   style={timeInputStyle}
                 />
                 <span
@@ -590,10 +581,9 @@ function BarberAvailabilitiesPanel({
                   value={editForm.end}
                   min={salon?.open}
                   max={salon?.close}
-                  onChange={(e) => {
-                    setEditError(null);
-                    setEditForm((f) => ({ ...f, end: e.target.value }));
-                  }}
+                  onChange={(e) =>
+                    setEditForm((f) => ({ ...f, end: e.target.value }))
+                  }
                   style={timeInputStyle}
                 />
                 <button
@@ -605,10 +595,7 @@ function BarberAvailabilitiesPanel({
                   OK
                 </button>
                 <button
-                  onClick={() => {
-                    setEditingId(null);
-                    setEditError(null);
-                  }}
+                  onClick={() => setEditingId(null)}
                   disabled={isPending}
                   className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
                   style={{
@@ -619,17 +606,24 @@ function BarberAvailabilitiesPanel({
                   ✕
                 </button>
               </div>
-              {editError && (
-                <p
-                  className="font-sans text-xs"
-                  style={{
-                    color: "var(--destructive)",
-                    paddingLeft: "2.75rem",
-                  }}
-                >
-                  {editError}
-                </p>
-              )}
+              {(() => {
+                const liveErr = validateTimes(
+                  a.day_of_week,
+                  editForm.start,
+                  editForm.end,
+                );
+                return liveErr ? (
+                  <p
+                    className="font-sans text-xs"
+                    style={{
+                      color: "var(--destructive)",
+                      paddingLeft: "2.75rem",
+                    }}
+                  >
+                    {liveErr}
+                  </p>
+                ) : null;
+              })()}
             </div>
           ) : (
             <div key={a.id} className="space-y-0.5">
@@ -686,15 +680,22 @@ function BarberAvailabilitiesPanel({
         })}
       </div>
 
-      {showAdd ? (
+      {!hasOpeningHours ? (
+        <p
+          className="font-sans text-sm"
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          Configurez d'abord les horaires d'ouverture dans{" "}
+          <strong style={{ color: "var(--foreground)" }}>Paramètres</strong>.
+        </p>
+      ) : showAdd ? (
         <div className="space-y-1 mt-2">
           <div className="flex items-center gap-3">
             <select
               value={addForm.dayOfWeek}
-              onChange={(e) => {
-                setAddError(null);
-                setAddForm((f) => ({ ...f, dayOfWeek: e.target.value }));
-              }}
+              onChange={(e) =>
+                setAddForm((f) => ({ ...f, dayOfWeek: e.target.value }))
+              }
               style={{ ...timeInputStyle, paddingRight: "0.5rem" }}
             >
               {availableDays.map((d) => (
@@ -712,10 +713,9 @@ function BarberAvailabilitiesPanel({
                     value={addForm.start}
                     min={salon?.open}
                     max={salon?.close}
-                    onChange={(e) => {
-                      setAddError(null);
-                      setAddForm((f) => ({ ...f, start: e.target.value }));
-                    }}
+                    onChange={(e) =>
+                      setAddForm((f) => ({ ...f, start: e.target.value }))
+                    }
                     style={timeInputStyle}
                   />
                   <span
@@ -729,10 +729,9 @@ function BarberAvailabilitiesPanel({
                     value={addForm.end}
                     min={salon?.open}
                     max={salon?.close}
-                    onChange={(e) => {
-                      setAddError(null);
-                      setAddForm((f) => ({ ...f, end: e.target.value }));
-                    }}
+                    onChange={(e) =>
+                      setAddForm((f) => ({ ...f, end: e.target.value }))
+                    }
                     style={timeInputStyle}
                   />
                   {salon && (
@@ -748,17 +747,16 @@ function BarberAvailabilitiesPanel({
             })()}
             <button
               onClick={handleAdd}
-              disabled={isPending || availableDays.length === 0}
+              disabled={
+                isPending || availableDays.length === 0 || !!addLiveError
+              }
               className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
               style={{ background: "var(--charcoal)", color: "#fff" }}
             >
               Ajouter
             </button>
             <button
-              onClick={() => {
-                setShowAdd(false);
-                setAddError(null);
-              }}
+              onClick={() => setShowAdd(false)}
               disabled={isPending}
               className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
               style={{
@@ -769,12 +767,12 @@ function BarberAvailabilitiesPanel({
               ✕
             </button>
           </div>
-          {addError && (
+          {addLiveError && (
             <p
               className="font-sans text-xs"
               style={{ color: "var(--destructive)" }}
             >
-              {addError}
+              {addLiveError}
             </p>
           )}
         </div>
