@@ -106,6 +106,7 @@ export default function ServicesSection({ salonId, services }: Props) {
       if (result.success) {
         toast.success("Prestation ajoutée.");
         setShowAddModal(false);
+        setForm(defaultForm);
       } else {
         toast.error("Erreur lors de l'ajout.");
       }
@@ -339,7 +340,7 @@ export default function ServicesSection({ salonId, services }: Props) {
           }}
         >
           <button
-            onClick={() => editingService && handleDelete(editingService.id)}
+            onClick={() => handleDelete(editingService!.id)}
             disabled={isPending}
             className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
             style={{
