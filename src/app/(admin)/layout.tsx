@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AdminNavTabs } from "@/components/admin/AdminNavTabs";
 import { LogoutButton } from "@/components/LogoutButton";
+import { DarkModeToggle } from "@/components/admin/DarkModeToggle";
 
 export default async function AdminLayout({
   children,
@@ -53,6 +54,7 @@ export default async function AdminLayout({
 
           {/* Actions */}
           <div className="flex items-center gap-5 shrink-0">
+            <DarkModeToggle />
             <div
               style={{
                 width: "1px",
