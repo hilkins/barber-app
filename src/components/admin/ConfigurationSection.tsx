@@ -66,7 +66,11 @@ export default function ConfigurationSection({
         <BarbersSection
           salonId={salonId}
           barbers={barbers}
-          allServices={services.map((s: any) => ({ id: s.id, name: s.name }))}
+          allServices={services.map((s: any) => ({
+            id: s.id,
+            name: s.name,
+            category: s.category ?? null,
+          }))}
           assignedServicesByBarber={assignedServicesByBarber}
           availabilitiesByBarber={availabilitiesByBarber}
           exceptionsByBarber={exceptionsByBarber}

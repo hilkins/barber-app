@@ -44,7 +44,7 @@ type Props = {
   salonId: string;
   barbers: Barber[];
   availabilitiesByBarber: Record<string, Availability[]>;
-  allServices: { id: string; name: string }[];
+  allServices: { id: string; name: string; category: string | null }[];
   assignedServicesByBarber: Record<string, string[]>;
   exceptionsByBarber: Record<string, { id: string; date: string }[]>;
   openingHours: Record<string, DayHours>;
@@ -801,7 +801,7 @@ function BarberInlineEditPanel({
   onClose,
 }: {
   barber: Barber;
-  allServices: { id: string; name: string }[];
+  allServices: { id: string; name: string; category: string | null }[];
   initialAssignedIds: string[];
   onClose: () => void;
 }) {
@@ -891,35 +891,69 @@ function BarberInlineEditPanel({
         </label>
 
         {allServices.length > 0 && (
-          <div className="space-y-2">
+          <div className="space-y-3">
             <div
               className="font-sans text-xs tracking-widest uppercase"
               style={{ color: "var(--muted-foreground)" }}
             >
               Prestations proposées
             </div>
-            <div className="space-y-1.5">
-              {allServices.map((s) => (
-                <label
-                  key={s.id}
-                  className="flex items-center gap-2 cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selected.has(s.id)}
-                    onChange={() => toggle(s.id)}
-                    disabled={isPending}
-                    className="h-4 w-4"
-                  />
-                  <span
-                    className="font-sans text-sm"
-                    style={{ color: "var(--foreground)" }}
+            {(() => {
+              const CATEGORY_ORDER = [
+                "Cheveux",
+                "Formules",
+                "Barbe",
+                "Soins du visage",
+                "Locks",
+              ];
+              const grouped: Record<
+                string,
+                { id: string; name: string; category: string | null }[]
+              > = {};
+              for (const s of allServices) {
+                const cat = s.category ?? "Autres";
+                if (!grouped[cat]) grouped[cat] = [];
+                grouped[cat].push(s);
+              }
+              const orderedCats = [
+                ...CATEGORY_ORDER.filter((c) => grouped[c]),
+                ...Object.keys(grouped).filter(
+                  (c) => !CATEGORY_ORDER.includes(c),
+                ),
+              ];
+              return orderedCats.map((cat) => (
+                <div key={cat}>
+                  <div
+                    className="font-sans text-xs tracking-widest uppercase mb-1.5"
+                    style={{ color: "var(--muted-foreground)", opacity: 0.6 }}
                   >
-                    {s.name}
-                  </span>
-                </label>
-              ))}
-            </div>
+                    {cat}
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                    {grouped[cat].map((s) => (
+                      <label
+                        key={s.id}
+                        className="flex items-center gap-2 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selected.has(s.id)}
+                          onChange={() => toggle(s.id)}
+                          disabled={isPending}
+                          className="h-4 w-4 shrink-0"
+                        />
+                        <span
+                          className="font-sans text-sm leading-tight"
+                          style={{ color: "var(--foreground)" }}
+                        >
+                          {s.name}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ));
+            })()}
           </div>
         )}
 
