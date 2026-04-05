@@ -3,6 +3,7 @@ import { getUser } from "@/lib/auth/session";
 import { ProfileMenu } from "@/components/ProfileMenu";
 import { LogoutButton } from "@/components/LogoutButton";
 import SiteHeader from "@/components/SiteHeader";
+import { DarkModeToggle } from "@/components/admin/DarkModeToggle";
 
 export default async function PublicLayout({
   children,
@@ -30,6 +31,7 @@ export default async function PublicLayout({
               className="font-sans text-sm tracking-wide transition-opacity hover:opacity-80"
               style={{ color: "rgba(255,255,255,0.45)" }}
             />
+            <DarkModeToggle />
           </>
         ) : (
           // Client/visitor nav
@@ -62,6 +64,7 @@ export default async function PublicLayout({
                 Connexion
               </Link>
             )}
+            <DarkModeToggle />
           </>
         )}
       </SiteHeader>
