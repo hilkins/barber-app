@@ -73,7 +73,7 @@ export default function BookingModal({
           <div>
             <p
               className="font-serif font-light text-xl"
-              style={{ color: "var(--charcoal)" }}
+              style={{ color: "var(--foreground)" }}
             >
               {clientName(booking)}
             </p>

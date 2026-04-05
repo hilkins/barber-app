@@ -52,7 +52,7 @@ export default async function BarberProfilePage({
         <div className="pt-2">
           <h1
             className="font-serif font-light text-4xl mb-2"
-            style={{ color: "var(--charcoal)" }}
+            style={{ color: "var(--foreground)" }}
           >
             {b.users?.full_name ?? "Coiffeur"}
           </h1>
@@ -73,7 +73,7 @@ export default async function BarberProfilePage({
         <div className="mb-10">
           <h2
             className="font-serif font-light text-2xl mb-5"
-            style={{ color: "var(--charcoal)" }}
+            style={{ color: "var(--foreground)" }}
           >
             Prestations
           </h2>
@@ -103,7 +103,7 @@ export default async function BarberProfilePage({
                 </div>
                 <div
                   className="font-sans font-medium text-sm"
-                  style={{ color: "var(--charcoal)" }}
+                  style={{ color: "var(--foreground)" }}
                 >
                   {(s.price_cents / 100).toFixed(2)} €
                 </div>

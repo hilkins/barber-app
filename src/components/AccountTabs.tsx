@@ -165,7 +165,7 @@ export default function AccountTabs({
       <div className="mb-8">
         <h1
           className="font-serif font-light text-3xl mb-1"
-          style={{ color: "var(--charcoal)" }}
+          style={{ color: "var(--foreground)" }}
         >
           Mon espace
         </h1>
@@ -183,7 +183,8 @@ export default function AccountTabs({
             onClick={() => changeTab(id)}
             className="font-sans text-sm px-5 py-3 -mb-px transition-colors whitespace-nowrap"
             style={{
-              color: tab === id ? "var(--charcoal)" : "var(--muted-foreground)",
+              color:
+                tab === id ? "var(--foreground)" : "var(--muted-foreground)",
               borderBottom:
                 tab === id ? "2px solid var(--gold)" : "2px solid transparent",
               fontWeight: tab === id ? 500 : 400,

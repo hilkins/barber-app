@@ -58,7 +58,7 @@ function KpiCard({
     >
       <div
         className="font-serif font-light text-4xl mb-1"
-        style={{ color: highlight ? "var(--gold)" : "var(--charcoal)" }}
+        style={{ color: highlight ? "var(--gold)" : "var(--foreground)" }}
       >
         {value}
       </div>
@@ -119,7 +119,7 @@ export default function StatsSection() {
       <div className="flex items-center justify-between mb-2">
         <h1
           className="font-serif font-light text-3xl"
-          style={{ color: "var(--charcoal)" }}
+          style={{ color: "var(--foreground)" }}
         >
           Statistiques
         </h1>
@@ -139,9 +139,12 @@ export default function StatsSection() {
               onClick={() => setPeriod(p.id)}
               className="font-sans text-xs tracking-widest uppercase px-3 py-1.5 transition-colors"
               style={{
-                background: period === p.id ? "var(--charcoal)" : "var(--card)",
+                background:
+                  period === p.id ? "var(--foreground)" : "var(--card)",
                 color:
-                  period === p.id ? "var(--gold)" : "var(--muted-foreground)",
+                  period === p.id
+                    ? "var(--background)"
+                    : "var(--muted-foreground)",
                 borderRight: "1px solid var(--border)",
                 cursor: "pointer",
               }}
@@ -253,7 +256,7 @@ export default function StatsSection() {
                   <Bar
                     dataKey="count"
                     radius={[2, 2, 0, 0]}
-                    fill="var(--charcoal)"
+                    fill="var(--foreground)"
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -355,7 +358,7 @@ export default function StatsSection() {
                                 width: `${pct}%`,
                                 height: "100%",
                                 background:
-                                  STATUS_COLORS[s.name] ?? "var(--charcoal)",
+                                  STATUS_COLORS[s.name] ?? "var(--foreground)",
                                 borderRadius: "2px",
                                 transition: "width 0.3s",
                               }}
@@ -483,7 +486,7 @@ export default function StatsSection() {
                     </span>
                     <span
                       className="text-right font-medium"
-                      style={{ color: "var(--charcoal)" }}
+                      style={{ color: "var(--foreground)" }}
                     >
                       {fmtEur(s.revenue)}
                     </span>
@@ -561,7 +564,7 @@ export default function StatsSection() {
                       </span>
                       <span
                         className="text-right font-medium"
-                        style={{ color: "var(--charcoal)" }}
+                        style={{ color: "var(--foreground)" }}
                       >
                         {fmtEur(b.revenue)}
                       </span>

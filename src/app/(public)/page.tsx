@@ -58,7 +58,7 @@ export default async function LandingPage() {
           <div className="text-center mb-12">
             <h2
               className="font-serif font-light text-4xl mb-3"
-              style={{ color: "var(--charcoal)" }}
+              style={{ color: "var(--foreground)" }}
             >
               Notre équipe
             </h2>
@@ -88,7 +88,7 @@ export default async function LandingPage() {
                 </div>
                 <h3
                   className="font-serif font-light text-xl mb-1 transition-colors group-hover:opacity-70"
-                  style={{ color: "var(--charcoal)" }}
+                  style={{ color: "var(--foreground)" }}
                 >
                   {b.users?.full_name ?? "Coiffeur"}
                 </h3>
@@ -150,7 +150,7 @@ export default async function LandingPage() {
               <div className="gold-rule mx-auto mb-5" />
               <h3
                 className="font-serif font-light text-xl mb-2"
-                style={{ color: "var(--charcoal)" }}
+                style={{ color: "var(--foreground)" }}
               >
                 {f.title}
               </h3>

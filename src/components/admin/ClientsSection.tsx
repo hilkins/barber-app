@@ -49,7 +49,7 @@ const columns = [
     header: "Tampons",
     cell: (info) =>
       info.getValue() > 0 ? (
-        <span className="font-medium" style={{ color: "var(--charcoal)" }}>
+        <span className="font-medium" style={{ color: "var(--foreground)" }}>
           <span style={{ color: "var(--gold)" }}>★</span> {info.getValue()}
         </span>
       ) : (
@@ -95,7 +95,7 @@ export default function ClientsSection({ clients }: Props) {
       <div className="flex justify-between items-start mb-2">
         <h1
           className="font-serif font-light text-3xl"
-          style={{ color: "var(--charcoal)" }}
+          style={{ color: "var(--foreground)" }}
         >
           Clients
         </h1>

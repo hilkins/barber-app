@@ -72,7 +72,7 @@ export default function Modal({
         >
           <h2
             className="font-serif font-light text-xl"
-            style={{ color: "var(--charcoal)" }}
+            style={{ color: "var(--foreground)" }}
           >
             {title}
           </h2>

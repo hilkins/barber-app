@@ -42,7 +42,7 @@ export default function AuthStep({
       <div>
         <h2
           className="font-serif font-light text-2xl mb-1"
-          style={{ color: "var(--charcoal)" }}
+          style={{ color: "var(--foreground)" }}
         >
           Votre adresse email
         </h2>
@@ -94,7 +94,7 @@ export default function AuthStep({
     <div>
       <h2
         className="font-serif font-light text-2xl mb-1"
-        style={{ color: "var(--charcoal)" }}
+        style={{ color: "var(--foreground)" }}
       >
         Identification
       </h2>

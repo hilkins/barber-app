@@ -73,7 +73,7 @@ interface Props {
 }
 
 const STEP_LABEL: React.CSSProperties = {
-  color: "var(--charcoal)",
+  color: "var(--foreground)",
 };
 const MUTED: React.CSSProperties = { color: "var(--muted-foreground)" };
 const CARD_BASE: React.CSSProperties = {
@@ -414,7 +414,7 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
                             </div>
                             <div
                               className="font-sans font-medium text-sm shrink-0"
-                              style={{ color: "var(--charcoal)" }}
+                              style={{ color: "var(--foreground)" }}
                             >
                               {s.price_cents === 0
                                 ? "Sur devis"
@@ -528,10 +528,10 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
                   onClick={() => handleDateChange(d)}
                   className="flex-shrink-0 px-3 py-2 rounded-sm text-center transition-colors"
                   style={{
-                    background: isSelected ? "var(--charcoal)" : "var(--card)",
-                    border: `1px solid ${isSelected ? "var(--charcoal)" : "var(--border)"}`,
+                    background: isSelected ? "var(--primary)" : "var(--card)",
+                    border: `1px solid ${isSelected ? "var(--primary)" : "var(--border)"}`,
                     color: isSelected
-                      ? "oklch(0.982 0.006 85)"
+                      ? "var(--primary-foreground)"
                       : "var(--foreground)",
                     minWidth: "52px",
                   }}

@@ -30,7 +30,7 @@ export default function ConfirmationStep({ state }: { state: BookingState }) {
 
       <h2
         className="font-serif font-light text-3xl mb-1"
-        style={{ color: "var(--charcoal)" }}
+        style={{ color: "var(--foreground)" }}
       >
         Réservation confirmée
       </h2>
@@ -81,8 +81,8 @@ export default function ConfirmationStep({ state }: { state: BookingState }) {
         href="/account?tab=reservations"
         className="block w-full py-3 rounded-sm font-sans text-sm tracking-widest uppercase transition-opacity hover:opacity-90"
         style={{
-          background: "var(--charcoal)",
-          color: "oklch(0.982 0.006 85)",
+          background: "var(--primary)",
+          color: "var(--primary-foreground)",
         }}
       >
         Voir mes réservations

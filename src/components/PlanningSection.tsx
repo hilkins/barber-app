@@ -349,9 +349,9 @@ export default function PlanningSection({
             style={
               filterBarberId === ""
                 ? {
-                    background: "var(--charcoal)",
-                    color: "oklch(0.982 0.006 85)",
-                    border: "1px solid var(--charcoal)",
+                    background: "var(--primary)",
+                    color: "var(--primary-foreground)",
+                    border: "1px solid var(--primary)",
                   }
                 : {
                     background: "var(--card)",
@@ -434,7 +434,7 @@ export default function PlanningSection({
             <div className="flex items-center justify-between mb-1">
               <p
                 className="font-serif font-light text-xl"
-                style={{ color: "var(--charcoal)" }}
+                style={{ color: "var(--foreground)" }}
               >
                 Nouveau rendez-vous
               </p>
@@ -590,8 +590,8 @@ export default function PlanningSection({
               onClick={handleCreateBooking}
               style={{
                 padding: "0.75rem",
-                background: "var(--charcoal)",
-                color: "oklch(0.982 0.006 85)",
+                background: "var(--primary)",
+                color: "var(--primary-foreground)",
                 borderRadius: "2px",
                 border: "none",
               }}

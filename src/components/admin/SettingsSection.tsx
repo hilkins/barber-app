@@ -110,7 +110,7 @@ export default function SettingsSection({ salon }: Props) {
     <div>
       <h1
         className="font-serif font-light text-3xl mb-2"
-        style={{ color: "var(--charcoal)" }}
+        style={{ color: "var(--foreground)" }}
       >
         Paramètres du salon
       </h1>
@@ -332,7 +332,10 @@ export default function SettingsSection({ salon }: Props) {
             onClick={handleSave}
             disabled={isPending}
             className="font-sans text-xs tracking-widest uppercase px-6 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-            style={{ background: "var(--charcoal)", color: "#fff" }}
+            style={{
+              background: "var(--primary)",
+              color: "var(--primary-foreground)",
+            }}
           >
             {isPending ? "Enregistrement…" : "Enregistrer"}
           </button>

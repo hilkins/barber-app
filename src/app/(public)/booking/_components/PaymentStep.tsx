@@ -39,7 +39,7 @@ export default function PaymentStep({ state, onComplete }: Props) {
     <div>
       <h2
         className="font-serif font-light text-2xl mb-1"
-        style={{ color: "var(--charcoal)" }}
+        style={{ color: "var(--foreground)" }}
       >
         Empreinte carte
       </h2>

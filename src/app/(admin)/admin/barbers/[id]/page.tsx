@@ -51,7 +51,7 @@ export default async function AdminBarberEditPage({ params }: Props) {
       </div>
       <h1
         className="font-serif font-light text-3xl mb-2"
-        style={{ color: "var(--charcoal)" }}
+        style={{ color: "var(--foreground)" }}
       >
         Modifier le coiffeur
       </h1>

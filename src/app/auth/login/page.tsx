@@ -73,7 +73,7 @@ function LoginForm() {
         <div className="text-center mb-8">
           <p
             className="font-serif font-light italic text-3xl tracking-wide mb-1"
-            style={{ color: "var(--charcoal)" }}
+            style={{ color: "var(--foreground)" }}
           >
             Quincy&apos;s
           </p>
@@ -176,8 +176,8 @@ function LoginForm() {
             className="w-full font-sans text-sm font-medium tracking-widest uppercase transition-opacity hover:opacity-90 disabled:opacity-50"
             style={{
               padding: "0.75rem 1rem",
-              background: "var(--charcoal)",
-              color: "oklch(0.982 0.006 85)",
+              background: "var(--primary)",
+              color: "var(--primary-foreground)",
               borderRadius: "2px",
               border: "none",
               cursor: loading ? "not-allowed" : "pointer",

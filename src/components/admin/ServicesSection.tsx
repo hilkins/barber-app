@@ -194,7 +194,7 @@ export default function ServicesSection({ salonId, services }: Props) {
         <div className="flex justify-between items-start mb-2">
           <h1
             className="font-serif font-light text-3xl"
-            style={{ color: "var(--charcoal)" }}
+            style={{ color: "var(--foreground)" }}
           >
             Prestations
           </h1>
@@ -202,7 +202,10 @@ export default function ServicesSection({ salonId, services }: Props) {
             onClick={openAdd}
             disabled={isPending}
             className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-            style={{ background: "var(--charcoal)", color: "#fff" }}
+            style={{
+              background: "var(--primary)",
+              color: "var(--primary-foreground)",
+            }}
           >
             Ajouter une prestation
           </button>
@@ -504,7 +507,10 @@ function ServiceForm({
           onClick={onSubmit}
           disabled={isPending}
           className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-          style={{ background: "var(--charcoal)", color: "#fff" }}
+          style={{
+            background: "var(--primary)",
+            color: "var(--primary-foreground)",
+          }}
         >
           {isPending ? "En cours…" : submitLabel}
         </button>

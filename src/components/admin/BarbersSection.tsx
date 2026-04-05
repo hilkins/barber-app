@@ -137,7 +137,7 @@ export default function BarbersSection({
       <div className="flex justify-between items-start mb-2">
         <h1
           className="font-serif font-light text-3xl"
-          style={{ color: "var(--charcoal)" }}
+          style={{ color: "var(--foreground)" }}
         >
           Coiffeurs
         </h1>
@@ -148,7 +148,10 @@ export default function BarbersSection({
           }}
           disabled={isPending}
           className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-          style={{ background: "var(--charcoal)", color: "#fff" }}
+          style={{
+            background: "var(--primary)",
+            color: "var(--primary-foreground)",
+          }}
         >
           Ajouter un coiffeur
         </button>
@@ -325,7 +328,10 @@ export default function BarbersSection({
               onClick={submitAdd}
               disabled={isPending}
               className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-              style={{ background: "var(--charcoal)", color: "#fff" }}
+              style={{
+                background: "var(--primary)",
+                color: "var(--primary-foreground)",
+              }}
             >
               {isPending ? "En cours…" : "Inviter"}
             </button>
@@ -586,7 +592,10 @@ function BarberAvailabilitiesPanel({
                   onClick={() => handleSave(a)}
                   disabled={isPending}
                   className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-                  style={{ background: "var(--charcoal)", color: "#fff" }}
+                  style={{
+                    background: "var(--primary)",
+                    color: "var(--primary-foreground)",
+                  }}
                 >
                   OK
                 </button>
@@ -747,7 +756,10 @@ function BarberAvailabilitiesPanel({
                 isPending || availableDays.length === 0 || !!addLiveError
               }
               className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-              style={{ background: "var(--charcoal)", color: "#fff" }}
+              style={{
+                background: "var(--primary)",
+                color: "var(--primary-foreground)",
+              }}
             >
               Ajouter
             </button>
@@ -962,7 +974,10 @@ function BarberInlineEditPanel({
             onClick={handleSave}
             disabled={isPending}
             className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-            style={{ background: "var(--charcoal)", color: "#fff" }}
+            style={{
+              background: "var(--primary)",
+              color: "var(--primary-foreground)",
+            }}
           >
             {isPending ? "En cours…" : "Enregistrer"}
           </button>
@@ -1162,7 +1177,10 @@ function VacationsPanel({
           onClick={handleAdd}
           disabled={isPending || !startDate || !endDate || endDate < startDate}
           className="font-sans text-xs tracking-widest uppercase px-3 py-1 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-          style={{ background: "var(--charcoal)", color: "#fff" }}
+          style={{
+            background: "var(--primary)",
+            color: "var(--primary-foreground)",
+          }}
         >
           Ajouter
         </button>

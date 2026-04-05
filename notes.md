@@ -38,6 +38,11 @@
 - [ ] Parameters should allow for changing opening hours
 - [ ] Should have some way to add global vacation/closing period for the shop
 - [x] Editing a barber has an unstyled dedicated page instead of the in list edition
+- [ ] Use a modal for configuration of list items
+- [ ] Display barber next vacations somewhere ?
+- [ ] We should be able to add barber to some services directly from service add/edit modal
+- [ ] need to be able to create a category.
+- [ ] make categories collapsible in configuration
 
 # Future ideas
 

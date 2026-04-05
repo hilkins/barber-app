@@ -278,7 +278,7 @@ function BarberCalendarInner({
             <div className="flex items-center justify-between mb-1">
               <p
                 className="font-serif font-light text-xl"
-                style={{ color: "var(--charcoal)" }}
+                style={{ color: "var(--foreground)" }}
               >
                 {availDialog.existing ? "Modifier" : "Ajouter"} —{" "}
                 {DAYS_FR[availDialog.dayOfWeek]}
@@ -328,8 +328,8 @@ function BarberCalendarInner({
                 disabled={isPending}
                 style={{
                   padding: "0.625rem",
-                  background: "var(--charcoal)",
-                  color: "oklch(0.982 0.006 85)",
+                  background: "var(--primary)",
+                  color: "var(--primary-foreground)",
                   borderRadius: "2px",
                   border: "none",
                 }}

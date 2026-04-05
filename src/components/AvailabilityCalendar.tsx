@@ -135,8 +135,8 @@ export default function AvailabilityCalendar({
                   className="font-sans text-xs tracking-widest uppercase transition-opacity hover:opacity-90 disabled:opacity-40"
                   style={{
                     padding: "0.375rem 0.75rem",
-                    background: "var(--charcoal)",
-                    color: "oklch(0.982 0.006 85)",
+                    background: "var(--primary)",
+                    color: "var(--primary-foreground)",
                     borderRadius: "2px",
                     border: "none",
                   }}

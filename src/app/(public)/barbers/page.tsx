@@ -14,7 +14,7 @@ export default async function BarbersPage() {
       <div className="mb-12">
         <h1
           className="font-serif font-light text-4xl mb-3"
-          style={{ color: "var(--charcoal)" }}
+          style={{ color: "var(--foreground)" }}
         >
           Notre équipe
         </h1>
@@ -56,7 +56,7 @@ export default async function BarbersPage() {
                 </div>
                 <h2
                   className="font-serif font-light text-xl mb-1"
-                  style={{ color: "var(--charcoal)" }}
+                  style={{ color: "var(--foreground)" }}
                 >
                   {b.users?.full_name ?? "Coiffeur"}
                 </h2>

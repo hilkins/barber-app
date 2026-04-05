@@ -50,7 +50,7 @@ export default function ConfigurationSection({
             className="font-sans text-xs tracking-widest uppercase pb-0.5 transition-colors"
             style={{
               color:
-                active === id ? "var(--charcoal)" : "var(--muted-foreground)",
+                active === id ? "var(--foreground)" : "var(--muted-foreground)",
               borderBottom:
                 active === id
                   ? "1.5px solid var(--gold)"

@@ -173,7 +173,10 @@ export default function BarberEditForm({
           onClick={handleSave}
           disabled={isPending}
           className="font-sans text-xs tracking-widest uppercase px-6 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-          style={{ background: "var(--charcoal)", color: "#fff" }}
+          style={{
+            background: "var(--primary)",
+            color: "var(--primary-foreground)",
+          }}
         >
           {isPending ? "En cours…" : "Enregistrer"}
         </button>

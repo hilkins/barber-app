@@ -18,7 +18,7 @@ export default async function BookingPage() {
         <div className="text-center mb-10">
           <h1
             className="font-serif font-light text-4xl mb-3"
-            style={{ color: "var(--charcoal)" }}
+            style={{ color: "var(--foreground)" }}
           >
             Réserver un rendez-vous
           </h1>

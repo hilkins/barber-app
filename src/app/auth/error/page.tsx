@@ -9,7 +9,7 @@ export default function AuthError() {
       <div className="text-center">
         <p
           className="font-serif font-light italic text-3xl tracking-wide mb-1"
-          style={{ color: "var(--charcoal)" }}
+          style={{ color: "var(--foreground)" }}
         >
           Quincy&apos;s
         </p>
