@@ -180,6 +180,32 @@
   --sx-border-radius: 2px;
 }
 
+/* Schedule-X dark mode */
+.dark .sx__calendar-wrapper,
+.dark .sx__date-picker-wrapper,
+.dark .sx__date-picker-popup {
+  --sx-color-primary: #c9a84c;
+  --sx-color-on-primary: #1a1a16;
+  --sx-color-primary-container: oklch(0.28 0.04 78);
+  --sx-color-on-primary-container: oklch(0.92 0.004 85);
+  --sx-color-surface-1: oklch(0.198 0.004 85);
+  --sx-color-surface-2: oklch(0.22 0.004 85);
+  --sx-color-surface-3: oklch(0.25 0.004 85);
+  --sx-color-on-surface-1: oklch(0.975 0.004 85);
+  --sx-color-on-surface-2: oklch(0.62 0.014 78);
+  --sx-color-on-surface-3: oklch(0.55 0.012 78);
+  --sx-color-border: oklch(0.85 0.006 85 / 12%);
+  --sx-color-surface: oklch(0.198 0.004 85);
+  --sx-color-surface-container: oklch(0.25 0.004 85);
+  --sx-color-surface-container-low: oklch(0.22 0.004 85);
+  --sx-color-surface-container-high: oklch(0.28 0.004 85);
+  --sx-color-on-surface: oklch(0.975 0.004 85);
+  --sx-color-background: oklch(0.148 0.004 85);
+  --sx-color-on-background: oklch(0.975 0.004 85);
+  --sx-color-outline: oklch(0.40 0.008 78);
+  --sx-color-outline-variant: oklch(0.32 0.006 78);
+}
+
 /* Service name on its own line inside event blocks */
 .sx__time-grid-event-title {
   white-space: pre-line !important;
