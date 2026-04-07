@@ -170,29 +170,29 @@ export default function BarbersSection({
         {barbers.map((b) => (
           <div
             key={b.id}
-            className="p-4 flex justify-between items-center"
+            className="p-4 flex justify-between items-center gap-4"
             style={{
               background: "var(--card)",
               border: "1px solid var(--border)",
               borderRadius: "2px",
             }}
           >
-            <div>
+            <div className="min-w-0 flex-1">
               <div
-                className="font-sans font-medium text-sm"
+                className="font-sans font-medium text-sm truncate"
                 style={{ color: "var(--foreground)" }}
               >
                 {b.users?.full_name ?? "—"}
               </div>
               <div
-                className="font-sans text-xs mt-0.5"
+                className="font-sans text-xs mt-0.5 truncate"
                 style={{ color: "var(--muted-foreground)" }}
               >
                 {b.users?.email}
               </div>
               {b.bio && (
                 <div
-                  className="font-sans text-xs mt-1"
+                  className="font-sans text-xs mt-1 line-clamp-2"
                   style={{ color: "var(--muted-foreground)" }}
                 >
                   {b.bio}

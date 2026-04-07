@@ -40,13 +40,26 @@ export default function ConfigurationSection({
     <div>
       {/* Sub-tabs */}
       <div
+        role="tablist"
+        aria-label="Configuration"
         className="flex gap-6 mb-8 pb-3"
         style={{ borderBottom: "1px solid var(--border)" }}
       >
         {TABS.map(({ id, label }) => (
           <button
             key={id}
+            role="tab"
+            aria-selected={active === id}
+            aria-controls={`tabpanel-${id}`}
+            id={`tab-${id}`}
             onClick={() => setActive(id)}
+            onKeyDown={(e) => {
+              const idx = TABS.findIndex((t) => t.id === id);
+              if (e.key === "ArrowRight")
+                setActive(TABS[(idx + 1) % TABS.length].id);
+              if (e.key === "ArrowLeft")
+                setActive(TABS[(idx - 1 + TABS.length) % TABS.length].id);
+            }}
             className="font-sans text-xs tracking-widest uppercase pb-0.5 transition-colors"
             style={{
               color:
@@ -62,7 +75,12 @@ export default function ConfigurationSection({
         ))}
       </div>
 
-      {active === "coiffeurs" && (
+      <div
+        role="tabpanel"
+        id="tabpanel-coiffeurs"
+        aria-labelledby="tab-coiffeurs"
+        hidden={active !== "coiffeurs"}
+      >
         <BarbersSection
           salonId={salonId}
           barbers={barbers}
@@ -76,14 +94,31 @@ export default function ConfigurationSection({
           exceptionsByBarber={exceptionsByBarber}
           openingHours={salon.opening_hours ?? {}}
         />
-      )}
-      {active === "prestations" && (
+      </div>
+      <div
+        role="tabpanel"
+        id="tabpanel-prestations"
+        aria-labelledby="tab-prestations"
+        hidden={active !== "prestations"}
+      >
         <ServicesSection salonId={salonId} services={services} />
-      )}
-      {active === "fidelite" && (
+      </div>
+      <div
+        role="tabpanel"
+        id="tabpanel-fidelite"
+        aria-labelledby="tab-fidelite"
+        hidden={active !== "fidelite"}
+      >
         <LoyaltyRewardsSection salonId={salonId} rewards={rewards} />
-      )}
-      {active === "parametres" && <SettingsSection salon={salon} />}
+      </div>
+      <div
+        role="tabpanel"
+        id="tabpanel-parametres"
+        aria-labelledby="tab-parametres"
+        hidden={active !== "parametres"}
+      >
+        <SettingsSection salon={salon} />
+      </div>
     </div>
   );
 }

@@ -187,12 +187,12 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
           {rewards.map((reward) => (
             <div
               key={reward.id}
-              className="p-4 flex justify-between items-center"
+              className="p-4 flex justify-between items-center gap-4"
               style={cardStyle}
             >
-              <div>
+              <div className="min-w-0 flex-1">
                 <div
-                  className="font-sans font-medium text-sm"
+                  className="font-sans font-medium text-sm truncate"
                   style={{ color: "var(--foreground)" }}
                 >
                   {reward.reward_description}

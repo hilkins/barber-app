@@ -126,6 +126,8 @@ export default function StatsSection() {
 
         {/* Period selector */}
         <div
+          role="group"
+          aria-label="Période"
           className="flex"
           style={{
             border: "1px solid var(--border)",
@@ -137,6 +139,7 @@ export default function StatsSection() {
             <button
               key={p.id}
               onClick={() => setPeriod(p.id)}
+              aria-pressed={period === p.id}
               className="font-sans text-xs tracking-widest uppercase px-3 py-1.5 transition-colors"
               style={{
                 background:

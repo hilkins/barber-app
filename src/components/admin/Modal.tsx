@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 type ModalWidth = "sm" | "md" | "lg";
 
@@ -16,6 +16,9 @@ type Props = {
   width?: ModalWidth;
 };
 
+const FOCUSABLE =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export default function Modal({
   open,
   onClose,
@@ -23,6 +26,10 @@ export default function Modal({
   children,
   width = "md",
 }: Props) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useRef(`modal-title-${Math.random().toString(36).slice(2)}`);
+
+  // Escape key
   useEffect(() => {
     if (!open) return;
     function handleKey(e: KeyboardEvent) {
@@ -32,10 +39,49 @@ export default function Modal({
     return () => window.removeEventListener("keydown", handleKey);
   }, [open, onClose]);
 
+  // Focus trap
+  useEffect(() => {
+    if (!open) return;
+    const panel = panelRef.current;
+    if (!panel) return;
+
+    // Focus the close button on open
+    const focusable = panel.querySelectorAll<HTMLElement>(FOCUSABLE);
+    focusable[0]?.focus();
+
+    function handleTab(e: KeyboardEvent) {
+      if (e.key !== "Tab") return;
+      const els = panel!.querySelectorAll<HTMLElement>(FOCUSABLE);
+      if (els.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = els[0];
+      const last = els[els.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else {
+        if (document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    }
+
+    window.addEventListener("keydown", handleTab);
+    return () => window.removeEventListener("keydown", handleTab);
+  }, [open]);
+
   if (!open) return null;
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId.current}
       style={{
         position: "fixed",
         inset: 0,
@@ -49,6 +95,7 @@ export default function Modal({
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         style={{
           background: "var(--card)",
           border: "1px solid var(--border)",
@@ -71,6 +118,7 @@ export default function Modal({
           }}
         >
           <h2
+            id={titleId.current}
             className="font-serif font-light text-xl"
             style={{ color: "var(--foreground)" }}
           >

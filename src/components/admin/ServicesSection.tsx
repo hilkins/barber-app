@@ -225,12 +225,12 @@ export default function ServicesSection({ salonId, services }: Props) {
                 {grouped[cat].map((service) => (
                   <div
                     key={service.id}
-                    className="p-4 flex justify-between items-center"
+                    className="p-4 flex justify-between items-center gap-4"
                     style={cardStyle}
                   >
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <div
-                        className="font-sans font-medium text-sm"
+                        className="font-sans font-medium text-sm truncate"
                         style={{ color: "var(--foreground)" }}
                       >
                         {service.name}
@@ -246,7 +246,7 @@ export default function ServicesSection({ salonId, services }: Props) {
                       </div>
                       {service.description && (
                         <div
-                          className="font-sans text-xs mt-1 italic"
+                          className="font-sans text-xs mt-1 italic line-clamp-2"
                           style={{ color: "var(--muted-foreground)" }}
                         >
                           {service.description}
