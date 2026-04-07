@@ -185,7 +185,9 @@ function BarberCalendarInner({
 
     const applyTheme = () => {
       document
-        .querySelectorAll(".sx__calendar-wrapper, .sx__date-picker-popup")
+        .querySelectorAll(
+          ".sx__calendar-wrapper, .sx__date-picker-wrapper, .sx__date-picker-popup",
+        )
         .forEach((el) => el.classList.toggle("is-dark", isDark));
     };
 

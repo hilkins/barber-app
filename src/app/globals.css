@@ -206,6 +206,15 @@
   --sx-color-outline-variant: oklch(0.32 0.006 78);
 }
 
+/* Hide scrollbar on date picker popup */
+.sx__date-picker-popup {
+  overflow: hidden !important;
+  scrollbar-width: none;
+}
+.sx__date-picker-popup::-webkit-scrollbar {
+  display: none;
+}
+
 /* Service name on its own line inside event blocks */
 .sx__time-grid-event-title {
   white-space: pre-line !important;
