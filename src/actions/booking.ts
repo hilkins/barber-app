@@ -9,6 +9,7 @@ import {
 } from "@/lib/sumup/client";
 import { sendEmail } from "@/lib/email/client";
 import { bookingCancelledTemplate } from "@/lib/email/templates/booking-cancelled";
+import { bookingConfirmationTemplate } from "@/lib/email/templates/booking-confirmation";
 import { generateSlots } from "@/lib/availability/slots";
 import { z } from "zod";
 import { addMinutes, format } from "date-fns";
@@ -352,5 +353,45 @@ export async function triggerNoShow(bookingId: string) {
     .from("bookings")
     .update({ status: "no_show" })
     .eq("id", bookingId);
+  return { success: true };
+}
+
+// Called client-side after SumUp widget success, as a fallback to the webhook
+// (webhook can't reach localhost in dev; in production both run — idempotent)
+export async function confirmBookingAfterPayment(bookingId: string) {
+  const admin = createAdminClient();
+
+  const { data: booking } = await admin
+    .from("bookings")
+    .select(
+      "status, guest_email, users!client_id(full_name, email), barbers(users(full_name)), services(name), start_at",
+    )
+    .eq("id", bookingId)
+    .single();
+
+  if (!booking) return { error: "Réservation introuvable" };
+  if (booking.status === "confirmed") return { success: true }; // already confirmed by webhook
+
+  await admin
+    .from("bookings")
+    .update({ status: "confirmed" })
+    .eq("id", bookingId);
+
+  // Send confirmation email
+  const email = (booking.users as any)?.email ?? booking.guest_email;
+  if (email) {
+    const startAt = new Date(booking.start_at);
+    const { subject, html } = bookingConfirmationTemplate({
+      clientName: (booking.users as any)?.full_name ?? "Client",
+      barberName: (booking.barbers as any)?.users?.full_name ?? "Coiffeur",
+      serviceName: (booking.services as any)?.name ?? "",
+      date: format(startAt, "d MMMM yyyy", { locale: fr }),
+      time: format(startAt, "HH:mm"),
+    });
+    await sendEmail({ to: { email }, subject, htmlContent: html }).catch(
+      console.error,
+    );
+  }
+
   return { success: true };
 }

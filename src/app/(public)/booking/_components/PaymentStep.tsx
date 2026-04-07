@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { createBooking } from "@/actions/booking";
+import { createBooking, confirmBookingAfterPayment } from "@/actions/booking";
 import type { BookingState } from "@/components/BookingTunnel";
 
 declare global {
@@ -65,9 +65,10 @@ export default function PaymentStep({ state, onComplete }: Props) {
       window.SumUpCard.mount({
         id: "sumup-card",
         checkoutId: checkoutId!,
-        onResponse: (type) => {
+        onResponse: async (type) => {
           if (type === "success") {
             setPhase("processing");
+            await confirmBookingAfterPayment(bookingId!);
             onComplete(bookingId!, checkoutId!);
           } else if (type === "error" || type === "fail") {
             setError("Paiement échoué. Veuillez réessayer.");
