@@ -361,17 +361,31 @@ export async function triggerNoShow(bookingId: string) {
 // (webhook can't reach localhost in dev; in production both run — idempotent)
 // Security: verifies checkout status with SumUp before confirming
 export async function confirmBookingAfterPayment(bookingId: string) {
+  const supabase = await createClient();
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
   const admin = createAdminClient();
 
   const { data: booking } = await admin
     .from("bookings")
     .select(
-      "status, sumup_checkout_id, guest_email, users!client_id(full_name, email), barbers(users(full_name)), services(name), start_at",
+      "status, client_id, sumup_checkout_id, guest_email, users!client_id(full_name, email), barbers(users(full_name)), services(name), start_at",
     )
     .eq("id", bookingId)
     .single();
 
   if (!booking) return { error: "Réservation introuvable" };
+
+  // Verify the caller owns this booking
+  if (authUser) {
+    if (booking.client_id !== authUser.id) return { error: "Non autorisé" };
+  } else {
+    // Guest: booking must have been created in this session (no client_id)
+    if (booking.client_id !== null) return { error: "Non autorisé" };
+  }
+
   if (booking.status === "confirmed") return { success: true }; // already confirmed by webhook
 
   // Verify payment with SumUp before confirming
