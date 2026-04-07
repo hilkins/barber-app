@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, useMemo } from "react";
+import { useTheme } from "next-themes";
 import { useNextCalendarApp, ScheduleXCalendar } from "@schedule-x/react";
 import { createViewWeek, createViewDay } from "@schedule-x/calendar";
 import "@schedule-x/theme-default/dist/index.css";
@@ -109,6 +110,7 @@ function BarberCalendarInner({
   availabilities: Availability[];
   onAvailabilityChange: (next: Availability[]) => void;
 }) {
+  const { resolvedTheme } = useTheme();
   const calendarRef = useRef<any>(null);
   const rangeRef = useRef<string>(currentMondayStr());
   const availRef = useRef(availabilities);
@@ -177,6 +179,11 @@ function BarberCalendarInner({
     if (!calendarApp) return;
     loadBookings();
   }, [calendarApp]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!calendarApp) return;
+    calendarApp.setTheme(resolvedTheme === "dark" ? "dark" : "light");
+  }, [resolvedTheme, calendarApp]);
 
   function handleBookingAction(action: () => Promise<any>, msg: string) {
     startTransition(async () => {

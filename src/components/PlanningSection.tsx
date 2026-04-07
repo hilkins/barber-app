@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { useTheme } from "next-themes";
 import { useNextCalendarApp, ScheduleXCalendar } from "@schedule-x/react";
 import { createViewWeek, createViewDay } from "@schedule-x/calendar";
 import { createCurrentTimePlugin } from "@schedule-x/current-time";
@@ -101,6 +102,7 @@ export default function PlanningSection({
   barbers = [],
   services = [],
 }: Props) {
+  const { resolvedTheme } = useTheme();
   const [filterBarberId, setFilterBarberId] = useState("");
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [newSlot, setNewSlot] = useState<{ date: string; time: string } | null>(
@@ -256,6 +258,11 @@ export default function PlanningSection({
     const id = setInterval(updatePastOverlays, 60_000);
     return () => clearInterval(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!calendarApp) return;
+    calendarApp.setTheme(resolvedTheme === "dark" ? "dark" : "light");
+  }, [resolvedTheme, calendarApp]);
 
   useEffect(() => {
     if (!newSlot || !newForm.barberId) {
