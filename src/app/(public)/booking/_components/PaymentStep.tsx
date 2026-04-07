@@ -1,23 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createBooking } from "@/actions/booking";
 import type { BookingState } from "@/components/BookingTunnel";
+
+declare global {
+  interface Window {
+    SumUpCard: {
+      mount: (options: {
+        id: string;
+        checkoutId: string;
+        onResponse: (type: string, body: unknown) => void;
+      }) => void;
+    };
+  }
+}
 
 interface Props {
   state: BookingState;
   onComplete: (bookingId: string, checkoutId: string) => void;
 }
 
-export default function PaymentStep({ state, onComplete }: Props) {
-  const [error, setError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
+type Phase = "idle" | "creating" | "widget" | "processing";
 
-  async function handleConfirm() {
+export default function PaymentStep({ state, onComplete }: Props) {
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [bookingId, setBookingId] = useState<string | null>(null);
+  const [checkoutId, setCheckoutId] = useState<string | null>(null);
+  const widgetMounted = useRef(false);
+
+  // Step 1 — create the booking + SumUp checkout server-side
+  async function handleStart() {
     if (!state.salonId || !state.barberId || !state.serviceId || !state.startAt)
       return;
-    setConfirming(true);
+    setPhase("creating");
     setError(null);
+
     const result = await createBooking({
       salonId: state.salonId,
       barberId: state.barberId,
@@ -25,15 +44,50 @@ export default function PaymentStep({ state, onComplete }: Props) {
       startAt: state.startAt,
       guestEmail: state.guestEmail,
     });
+
     if (result.error) {
       setError(result.error);
-      setConfirming(false);
+      setPhase("idle");
       return;
     }
-    if (result.booking) {
-      onComplete(result.booking.id, result.booking.sumup_checkout_id ?? "");
-    }
+
+    setBookingId(result.booking!.id);
+    setCheckoutId(result.booking!.sumup_checkout_id ?? null);
+    setPhase("widget");
   }
+
+  // Step 2 — mount the SumUp widget once we have a checkoutId
+  useEffect(() => {
+    if (phase !== "widget" || !checkoutId || widgetMounted.current) return;
+
+    function mountWidget() {
+      widgetMounted.current = true;
+      window.SumUpCard.mount({
+        id: "sumup-card",
+        checkoutId: checkoutId!,
+        onResponse: (type) => {
+          if (type === "success") {
+            setPhase("processing");
+            onComplete(bookingId!, checkoutId!);
+          } else if (type === "error" || type === "fail") {
+            setError("Paiement échoué. Veuillez réessayer.");
+            setPhase("idle");
+            widgetMounted.current = false;
+          }
+        },
+      });
+    }
+
+    if (window.SumUpCard) {
+      mountWidget();
+    } else {
+      const script = document.createElement("script");
+      script.src = "https://gateway.sumup.com/gateway/ecom/card/v2/sdk.js";
+      script.async = true;
+      script.onload = mountWidget;
+      document.body.appendChild(script);
+    }
+  }, [phase, checkoutId, bookingId, onComplete]);
 
   return (
     <div>
@@ -51,23 +105,33 @@ export default function PaymentStep({ state, onComplete }: Props) {
         Une empreinte bancaire sécurisée est requise pour confirmer votre
         réservation. Aucun débit ne sera effectué.
       </p>
+
+      {/* SumUp widget container — always in DOM once phase=widget */}
       <div
         id="sumup-card"
-        className="min-h-32 rounded-sm p-6 flex items-center justify-center font-sans text-sm"
+        className="mb-4"
         style={{
-          background: "var(--muted)",
-          border: "1px solid var(--border)",
-          color: "var(--muted-foreground)",
+          display:
+            phase === "widget" || phase === "processing" ? "block" : "none",
         }}
-      >
-        Widget SumUp (intégration en production via SUMUP_API_KEY)
-      </div>
+      />
+
+      {phase === "processing" && (
+        <p
+          className="font-sans text-sm mb-4 text-center"
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          Confirmation en cours…
+        </p>
+      )}
+
       <p
         className="font-sans text-xs mt-3 mb-6 text-center"
         style={{ color: "var(--muted-foreground)" }}
       >
         Votre carte ne sera débitée qu&apos;en cas de no-show
       </p>
+
       {error && (
         <p
           className="font-sans text-sm mb-4 text-center"
@@ -76,14 +140,17 @@ export default function PaymentStep({ state, onComplete }: Props) {
           {error}
         </p>
       )}
-      <button
-        onClick={handleConfirm}
-        disabled={confirming}
-        className="w-full py-3.5 rounded-sm font-sans text-sm tracking-widest uppercase transition-opacity hover:opacity-90 disabled:opacity-40"
-        style={{ background: "var(--gold)", color: "var(--charcoal)" }}
-      >
-        {confirming ? "Confirmation…" : "Confirmer la réservation"}
-      </button>
+
+      {(phase === "idle" || phase === "creating") && (
+        <button
+          onClick={handleStart}
+          disabled={phase === "creating"}
+          className="w-full py-3.5 rounded-sm font-sans text-sm tracking-widest uppercase transition-opacity hover:opacity-90 disabled:opacity-40"
+          style={{ background: "var(--gold)", color: "var(--charcoal)" }}
+        >
+          {phase === "creating" ? "Préparation…" : "Saisir ma carte"}
+        </button>
+      )}
     </div>
   );
 }

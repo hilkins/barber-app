@@ -82,7 +82,7 @@ export async function createBooking(
       guest_email: authUser ? null : (parsed.data.guestEmail ?? null),
       start_at: startAt.toISOString(),
       end_at: endAt.toISOString(),
-      status: "confirmed",
+      status: "pending",
       sumup_checkout_id: sumupCheckout?.id ?? null,
       sumup_authorized_amount_cents: sumupCheckout ? service.price_cents : null,
       lock_expires_at: addMinutes(new Date(), 10).toISOString(),
