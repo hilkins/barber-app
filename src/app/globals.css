@@ -262,3 +262,11 @@
   z-index: 1;
   mix-blend-mode: overlay;
 }
+
+/* Hide browser clock icon on time inputs */
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-inner-spin-button,
+input[type="time"]::-webkit-clear-button {
+  display: none !important;
+  -webkit-appearance: none !important;
+}

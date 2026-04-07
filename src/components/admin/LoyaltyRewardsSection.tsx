@@ -187,15 +187,35 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
           {rewards.map((reward) => (
             <div
               key={reward.id}
-              className="p-4 flex justify-between items-center gap-4"
+              className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
               style={cardStyle}
             >
               <div className="min-w-0 flex-1">
-                <div
-                  className="font-sans font-medium text-sm truncate"
-                  style={{ color: "var(--foreground)" }}
-                >
-                  {reward.reward_description}
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="flex-shrink-0 font-sans text-xs px-2 py-0.5"
+                    style={
+                      reward.is_active
+                        ? {
+                            background: "oklch(0.715 0.098 78 / 0.12)",
+                            color: "oklch(0.58 0.098 78)",
+                            borderRadius: "2px",
+                          }
+                        : {
+                            background: "var(--muted)",
+                            color: "var(--muted-foreground)",
+                            borderRadius: "2px",
+                          }
+                    }
+                  >
+                    {reward.is_active ? "Actif" : "Inactif"}
+                  </span>
+                  <div
+                    className="font-sans font-medium text-sm truncate"
+                    style={{ color: "var(--foreground)" }}
+                  >
+                    {reward.reward_description}
+                  </div>
                 </div>
                 <div
                   className="font-sans text-xs mt-0.5"
@@ -204,25 +224,7 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
                   {reward.stamps_required} tampons requis
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span
-                  className="font-sans text-xs px-2 py-1"
-                  style={
-                    reward.is_active
-                      ? {
-                          background: "oklch(0.715 0.098 78 / 0.12)",
-                          color: "oklch(0.58 0.098 78)",
-                          borderRadius: "2px",
-                        }
-                      : {
-                          background: "var(--muted)",
-                          color: "var(--muted-foreground)",
-                          borderRadius: "2px",
-                        }
-                  }
-                >
-                  {reward.is_active ? "Actif" : "Inactif"}
-                </span>
+              <div className="flex items-center gap-2 flex-shrink-0">
                 <button
                   onClick={() => handleToggleActive(reward)}
                   disabled={isPending}

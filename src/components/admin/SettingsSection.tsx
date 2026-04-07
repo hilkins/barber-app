@@ -241,7 +241,7 @@ export default function SettingsSection({ salon }: Props) {
               return (
                 <div
                   key={key}
-                  className="flex items-center gap-4 px-6 py-3"
+                  className="flex items-center gap-3 px-4 py-1"
                   style={{ borderBottom: "1px solid var(--border)" }}
                 >
                   {/* Toggle */}
@@ -249,31 +249,36 @@ export default function SettingsSection({ salon }: Props) {
                     type="button"
                     onClick={() => toggleDay(key, !isOpen)}
                     disabled={isPending}
-                    className="relative flex-shrink-0"
-                    style={{ width: 36, height: 20 }}
+                    className="flex-shrink-0 flex items-center justify-center"
+                    style={{ width: 44, height: 44 }}
                     aria-label={isOpen ? "Fermer" : "Ouvrir"}
                   >
                     <span
-                      className="block w-full h-full rounded-full transition-colors"
-                      style={{
-                        background: isOpen ? "var(--gold)" : "var(--muted)",
-                      }}
-                    />
-                    <span
-                      className="absolute top-0.5 block rounded-full transition-transform"
-                      style={{
-                        width: 16,
-                        height: 16,
-                        background: "#fff",
-                        left: isOpen ? "calc(100% - 18px)" : 2,
-                        boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
-                      }}
-                    />
+                      className="relative flex-shrink-0"
+                      style={{ width: 36, height: 20, display: "block" }}
+                    >
+                      <span
+                        className="absolute inset-0 rounded-full transition-colors"
+                        style={{
+                          background: isOpen ? "var(--gold)" : "var(--muted)",
+                        }}
+                      />
+                      <span
+                        className="absolute top-0.5 block rounded-full transition-transform"
+                        style={{
+                          width: 16,
+                          height: 16,
+                          background: "#fff",
+                          left: isOpen ? "calc(100% - 18px)" : 2,
+                          boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
+                        }}
+                      />
+                    </span>
                   </button>
 
                   {/* Day label */}
                   <span
-                    className="font-sans text-sm w-24 flex-shrink-0"
+                    className="font-sans text-sm w-20 flex-shrink-0"
                     style={{
                       color: isOpen
                         ? "var(--foreground)"
@@ -284,7 +289,7 @@ export default function SettingsSection({ salon }: Props) {
                   </span>
 
                   {isOpen ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
                       <input
                         type="time"
                         value={hours.open}
@@ -292,8 +297,8 @@ export default function SettingsSection({ salon }: Props) {
                           setDayHours(key, "open", e.target.value)
                         }
                         disabled={isPending}
-                        className="font-sans text-sm px-2 py-1"
-                        style={{ ...inputStyle, width: 110 }}
+                        className="font-sans text-sm px-2 py-1 w-20 min-w-0"
+                        style={inputStyle}
                       />
                       <span
                         className="font-sans text-xs"
@@ -308,8 +313,8 @@ export default function SettingsSection({ salon }: Props) {
                           setDayHours(key, "close", e.target.value)
                         }
                         disabled={isPending}
-                        className="font-sans text-sm px-2 py-1"
-                        style={{ ...inputStyle, width: 110 }}
+                        className="font-sans text-sm px-2 py-1 w-20 min-w-0"
+                        style={inputStyle}
                       />
                     </div>
                   ) : (
