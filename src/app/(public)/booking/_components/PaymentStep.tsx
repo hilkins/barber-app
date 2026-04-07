@@ -21,42 +21,42 @@ interface Props {
   onComplete: (bookingId: string, checkoutId: string) => void;
 }
 
-type Phase = "idle" | "creating" | "widget" | "processing";
+type Phase = "creating" | "widget" | "processing" | "error";
 
 export default function PaymentStep({ state, onComplete }: Props) {
-  const [phase, setPhase] = useState<Phase>("idle");
+  const [phase, setPhase] = useState<Phase>("creating");
   const [error, setError] = useState<string | null>(null);
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [checkoutId, setCheckoutId] = useState<string | null>(null);
   const widgetMounted = useRef(false);
+  const bookingCreated = useRef(false);
 
-  // Step 1 — create the booking + SumUp checkout server-side
-  async function handleStart() {
+  // Auto-create booking on mount
+  useEffect(() => {
+    if (bookingCreated.current) return;
     if (!state.salonId || !state.barberId || !state.serviceId || !state.startAt)
       return;
-    setPhase("creating");
-    setError(null);
+    bookingCreated.current = true;
 
-    const result = await createBooking({
+    createBooking({
       salonId: state.salonId,
       barberId: state.barberId,
       serviceId: state.serviceId,
       startAt: state.startAt,
       guestEmail: state.guestEmail,
+    }).then((result) => {
+      if (result.error) {
+        setError(result.error);
+        setPhase("error");
+        return;
+      }
+      setBookingId(result.booking!.id);
+      setCheckoutId(result.booking!.sumup_checkout_id ?? null);
+      setPhase("widget");
     });
+  }, [state]);
 
-    if (result.error) {
-      setError(result.error);
-      setPhase("idle");
-      return;
-    }
-
-    setBookingId(result.booking!.id);
-    setCheckoutId(result.booking!.sumup_checkout_id ?? null);
-    setPhase("widget");
-  }
-
-  // Step 2 — mount the SumUp widget once we have a checkoutId
+  // Mount SumUp widget once we have a checkoutId
   useEffect(() => {
     if (phase !== "widget" || !checkoutId || widgetMounted.current) return;
 
@@ -72,8 +72,7 @@ export default function PaymentStep({ state, onComplete }: Props) {
             onComplete(bookingId!, checkoutId!);
           } else if (type === "error" || type === "fail") {
             setError("Paiement échoué. Veuillez réessayer.");
-            setPhase("idle");
-            widgetMounted.current = false;
+            setPhase("error");
           }
         },
       });
@@ -107,50 +106,44 @@ export default function PaymentStep({ state, onComplete }: Props) {
         réservation. Aucun débit ne sera effectué.
       </p>
 
-      {/* SumUp widget container — always in DOM once phase=widget */}
-      <div
-        id="sumup-card"
-        className="mb-4"
-        style={{
-          display:
-            phase === "widget" || phase === "processing" ? "block" : "none",
-        }}
-      />
+      {phase === "creating" && (
+        <p
+          className="font-sans text-sm py-8 text-center"
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          Préparation…
+        </p>
+      )}
 
       {phase === "processing" && (
         <p
-          className="font-sans text-sm mb-4 text-center"
+          className="font-sans text-sm py-8 text-center"
           style={{ color: "var(--muted-foreground)" }}
         >
           Confirmation en cours…
         </p>
       )}
 
+      <div
+        id="sumup-card"
+        className="mb-4"
+        style={{ display: phase === "widget" ? "block" : "none" }}
+      />
+
       <p
-        className="font-sans text-xs mt-3 mb-6 text-center"
+        className="font-sans text-xs mt-3 mb-2 text-center"
         style={{ color: "var(--muted-foreground)" }}
       >
         Votre carte ne sera débitée qu&apos;en cas de no-show
       </p>
 
-      {error && (
+      {phase === "error" && error && (
         <p
-          className="font-sans text-sm mb-4 text-center"
+          className="font-sans text-sm mt-4 text-center"
           style={{ color: "var(--destructive)" }}
         >
           {error}
         </p>
-      )}
-
-      {(phase === "idle" || phase === "creating") && (
-        <button
-          onClick={handleStart}
-          disabled={phase === "creating"}
-          className="w-full py-3.5 rounded-sm font-sans text-sm tracking-widest uppercase transition-opacity hover:opacity-90 disabled:opacity-40"
-          style={{ background: "var(--gold)", color: "var(--charcoal)" }}
-        >
-          {phase === "creating" ? "Préparation…" : "Saisir ma carte"}
-        </button>
       )}
     </div>
   );
