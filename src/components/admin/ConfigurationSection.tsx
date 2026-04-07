@@ -54,11 +54,16 @@ export default function ConfigurationSection({
             id={`tab-${id}`}
             onClick={() => setActive(id)}
             onKeyDown={(e) => {
+              if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+              e.preventDefault();
               const idx = TABS.findIndex((t) => t.id === id);
-              if (e.key === "ArrowRight")
-                setActive(TABS[(idx + 1) % TABS.length].id);
-              if (e.key === "ArrowLeft")
-                setActive(TABS[(idx - 1 + TABS.length) % TABS.length].id);
+              const newIdx =
+                e.key === "ArrowRight"
+                  ? (idx + 1) % TABS.length
+                  : (idx - 1 + TABS.length) % TABS.length;
+              const newId = TABS[newIdx].id;
+              setActive(newId);
+              document.getElementById(`tab-${newId}`)?.focus();
             }}
             className="font-sans text-xs tracking-widest uppercase pb-0.5 transition-colors"
             style={{
