@@ -178,18 +178,22 @@ function BarberCalendarInner({
     calendarRef.current = calendarApp;
     if (!calendarApp) return;
     loadBookings();
-    // Apply dark mode on initial calendar mount
-    setTimeout(() => {
-      const wrapper = document.querySelector(".sx__calendar-wrapper");
-      if (wrapper)
-        wrapper.classList.toggle("is-dark", resolvedTheme === "dark");
-    }, 0);
   }, [calendarApp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const wrapper = document.querySelector(".sx__calendar-wrapper");
-    if (!wrapper) return;
-    wrapper.classList.toggle("is-dark", resolvedTheme === "dark");
+    const isDark = resolvedTheme === "dark";
+
+    const applyTheme = () => {
+      document
+        .querySelectorAll(".sx__calendar-wrapper, .sx__date-picker-popup")
+        .forEach((el) => el.classList.toggle("is-dark", isDark));
+    };
+
+    applyTheme();
+
+    const observer = new MutationObserver(applyTheme);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, [resolvedTheme]);
 
   function handleBookingAction(action: () => Promise<any>, msg: string) {

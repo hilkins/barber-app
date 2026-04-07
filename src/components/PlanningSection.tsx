@@ -248,12 +248,6 @@ export default function PlanningSection({
     calendarRef.current = calendarApp;
     if (!calendarApp) return;
     loadBookings();
-    // Apply dark mode on initial calendar mount
-    setTimeout(() => {
-      const wrapper = document.querySelector(".sx__calendar-wrapper");
-      if (wrapper)
-        wrapper.classList.toggle("is-dark", resolvedTheme === "dark");
-    }, 0);
     // Give schedule-x a tick to paint the DOM before overlaying
     const t = setTimeout(updatePastOverlays, 100);
     return () => clearTimeout(t);
@@ -266,9 +260,20 @@ export default function PlanningSection({
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const wrapper = document.querySelector(".sx__calendar-wrapper");
-    if (!wrapper) return;
-    wrapper.classList.toggle("is-dark", resolvedTheme === "dark");
+    const isDark = resolvedTheme === "dark";
+
+    const applyTheme = () => {
+      document
+        .querySelectorAll(".sx__calendar-wrapper, .sx__date-picker-popup")
+        .forEach((el) => el.classList.toggle("is-dark", isDark));
+    };
+
+    applyTheme();
+
+    // Date picker popup is injected dynamically — watch for it
+    const observer = new MutationObserver(applyTheme);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, [resolvedTheme]);
 
   useEffect(() => {
