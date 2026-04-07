@@ -208,11 +208,12 @@
 
 /* Hide scrollbar on date picker popup */
 .sx__date-picker-popup {
-  overflow: hidden !important;
-  scrollbar-width: none;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
 }
 .sx__date-picker-popup::-webkit-scrollbar {
-  display: none;
+  width: 0 !important;
+  display: none !important;
 }
 
 /* Service name on its own line inside event blocks */
