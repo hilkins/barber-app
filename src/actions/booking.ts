@@ -6,6 +6,7 @@ import {
   createSumupAuthorize,
   captureCheckout,
   cancelAuthorization,
+  getCheckout,
 } from "@/lib/sumup/client";
 import { sendEmail } from "@/lib/email/client";
 import { bookingCancelledTemplate } from "@/lib/email/templates/booking-cancelled";
@@ -358,19 +359,30 @@ export async function triggerNoShow(bookingId: string) {
 
 // Called client-side after SumUp widget success, as a fallback to the webhook
 // (webhook can't reach localhost in dev; in production both run — idempotent)
+// Security: verifies checkout status with SumUp before confirming
 export async function confirmBookingAfterPayment(bookingId: string) {
   const admin = createAdminClient();
 
   const { data: booking } = await admin
     .from("bookings")
     .select(
-      "status, guest_email, users!client_id(full_name, email), barbers(users(full_name)), services(name), start_at",
+      "status, sumup_checkout_id, guest_email, users!client_id(full_name, email), barbers(users(full_name)), services(name), start_at",
     )
     .eq("id", bookingId)
     .single();
 
   if (!booking) return { error: "Réservation introuvable" };
   if (booking.status === "confirmed") return { success: true }; // already confirmed by webhook
+
+  // Verify payment with SumUp before confirming
+  if (booking.sumup_checkout_id) {
+    const checkout = await getCheckout(booking.sumup_checkout_id).catch(
+      () => null,
+    );
+    const paid =
+      checkout?.status === "PAID" || checkout?.status === "AUTHORIZED";
+    if (!paid) return { error: "Paiement non vérifié" };
+  }
 
   await admin
     .from("bookings")

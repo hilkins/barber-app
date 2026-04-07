@@ -39,6 +39,9 @@ export const createSumupAuthorize = ({
   });
 };
 
+export const getCheckout = (checkoutId: string) =>
+  req(`/checkouts/${checkoutId}`, { method: "GET" });
+
 export const captureCheckout = (checkoutId: string) =>
   req(`/checkouts/${checkoutId}`, {
     method: "PUT",
