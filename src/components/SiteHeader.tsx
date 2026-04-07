@@ -22,6 +22,7 @@ export default function SiteHeader({
 }: Props) {
   return (
     <header
+      className="relative"
       style={{
         background: "var(--charcoal)",
         borderBottom: "1px solid rgba(255,255,255,0.08)",

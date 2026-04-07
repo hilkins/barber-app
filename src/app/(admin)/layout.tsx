@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AdminNavTabs } from "@/components/admin/AdminNavTabs";
+import { AdminMobileMenu } from "@/components/admin/AdminMobileMenu";
 import { LogoutButton } from "@/components/LogoutButton";
 import { DarkModeToggle } from "@/components/admin/DarkModeToggle";
 
@@ -30,6 +31,7 @@ export default async function AdminLayout({
   return (
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
       <header
+        className="relative"
         style={{
           background: "var(--charcoal)",
           borderBottom: "1px solid rgba(255,255,255,0.08)",
@@ -45,15 +47,15 @@ export default async function AdminLayout({
             Quincy's
           </Link>
 
-          {/* Tab nav */}
-          <nav className="flex items-center gap-6 flex-1 overflow-x-hidden">
+          {/* Tab nav — hidden on mobile */}
+          <nav className="hidden sm:flex items-center gap-6 flex-1 overflow-x-hidden">
             <Suspense>
               <AdminNavTabs tabs={tabs} />
             </Suspense>
           </nav>
 
-          {/* Actions */}
-          <div className="flex items-center gap-5 shrink-0">
+          {/* Actions — hidden on mobile */}
+          <div className="hidden sm:flex items-center gap-5 shrink-0">
             <DarkModeToggle />
             <div
               style={{
@@ -73,6 +75,14 @@ export default async function AdminLayout({
               className="font-sans text-xs tracking-widest uppercase transition-opacity hover:opacity-80"
               style={{ color: "rgba(255,255,255,0.45)" }}
             />
+          </div>
+
+          {/* Mobile: DarkModeToggle + Hamburger */}
+          <div className="flex items-center gap-3 sm:hidden ml-auto">
+            <DarkModeToggle />
+            <Suspense>
+              <AdminMobileMenu tabs={tabs} />
+            </Suspense>
           </div>
         </div>
       </header>
