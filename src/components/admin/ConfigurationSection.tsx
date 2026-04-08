@@ -14,6 +14,7 @@ type Props = {
   salon: any;
   availabilitiesByBarber: Record<string, any[]>;
   assignedServicesByBarber: Record<string, string[]>;
+  assignedBarbersByService: Record<string, string[]>;
   exceptionsByBarber: Record<string, { id: string; date: string }[]>;
 };
 
@@ -32,6 +33,7 @@ export default function ConfigurationSection({
   salon,
   availabilitiesByBarber,
   assignedServicesByBarber,
+  assignedBarbersByService,
   exceptionsByBarber,
 }: Props) {
   const [active, setActive] = useState("coiffeurs");
@@ -106,7 +108,12 @@ export default function ConfigurationSection({
         aria-labelledby="tab-prestations"
         hidden={active !== "prestations"}
       >
-        <ServicesSection salonId={salonId} services={services} />
+        <ServicesSection
+          salonId={salonId}
+          services={services}
+          barbers={barbers}
+          assignedBarbersByService={assignedBarbersByService}
+        />
       </div>
       <div
         role="tabpanel"

@@ -25,6 +25,7 @@ interface OwnerData {
   salon: any;
   availabilitiesByBarber: Record<string, any[]>;
   assignedServicesByBarber: Record<string, string[]>;
+  assignedBarbersByService: Record<string, string[]>;
   exceptionsByBarber: Record<string, { id: string; date: string }[]>;
 }
 
@@ -60,6 +61,7 @@ export default function AdminTabs({
           salon={ownerData.salon}
           availabilitiesByBarber={ownerData.availabilitiesByBarber}
           assignedServicesByBarber={ownerData.assignedServicesByBarber}
+          assignedBarbersByService={ownerData.assignedBarbersByService}
           exceptionsByBarber={ownerData.exceptionsByBarber}
         />
       )}

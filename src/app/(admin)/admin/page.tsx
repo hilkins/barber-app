@@ -76,10 +76,14 @@ export default async function AdminDashboard({
     }
 
     const assignedServicesByBarber: Record<string, string[]> = {};
+    const assignedBarbersByService: Record<string, string[]> = {};
     for (const bs of allBarberServices ?? []) {
       if (!assignedServicesByBarber[bs.barber_id])
         assignedServicesByBarber[bs.barber_id] = [];
       assignedServicesByBarber[bs.barber_id].push(bs.service_id);
+      if (!assignedBarbersByService[bs.service_id])
+        assignedBarbersByService[bs.service_id] = [];
+      assignedBarbersByService[bs.service_id].push(bs.barber_id);
     }
 
     const exceptionsByBarber: Record<string, { id: string; date: string }[]> =
@@ -138,6 +142,7 @@ export default async function AdminDashboard({
       },
       availabilitiesByBarber,
       assignedServicesByBarber,
+      assignedBarbersByService,
       exceptionsByBarber,
     };
   }

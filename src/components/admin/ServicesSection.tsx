@@ -3,7 +3,11 @@
 import { useTransition, useState } from "react";
 import { toast } from "sonner";
 import { ChevronDown, X } from "lucide-react";
-import { upsertService, deleteService } from "@/actions/admin";
+import {
+  upsertService,
+  deleteService,
+  setServiceBarbers,
+} from "@/actions/admin";
 import Modal from "./Modal";
 
 // Default display order — categories not in this list appear after, alphabetically
@@ -25,9 +29,17 @@ type Service = {
   is_active: boolean;
 };
 
+type Barber = {
+  id: string;
+  is_active: boolean;
+  users: { full_name: string | null } | null;
+};
+
 type Props = {
   salonId: string;
   services: Service[];
+  barbers: Barber[];
+  assignedBarbersByService: Record<string, string[]>;
 };
 
 type FormState = {
@@ -73,11 +85,17 @@ function serviceToForm(s: Service): FormState {
   };
 }
 
-export default function ServicesSection({ salonId, services }: Props) {
+export default function ServicesSection({
+  salonId,
+  services,
+  barbers,
+  assignedBarbersByService,
+}: Props) {
   const [isPending, startTransition] = useTransition();
   const [editingService, setEditingService] = useState<Service | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [form, setForm] = useState<FormState>(defaultForm);
+  const [selectedBarberIds, setSelectedBarberIds] = useState<string[]>([]);
   // Derive known categories from services for the form datalist
   const knownCategories = [
     ...new Set([
@@ -88,16 +106,26 @@ export default function ServicesSection({ salonId, services }: Props) {
 
   function openAdd() {
     setForm(defaultForm);
+    setSelectedBarberIds([]);
     setShowAddModal(true);
   }
 
   function openEdit(service: Service) {
     setForm(serviceToForm(service));
+    setSelectedBarberIds(assignedBarbersByService[service.id] ?? []);
     setEditingService(service);
   }
 
   function handleFormChange(field: keyof FormState, value: string | boolean) {
     setForm((prev) => ({ ...prev, [field]: value }));
+  }
+
+  function toggleBarber(barberId: string) {
+    setSelectedBarberIds((prev) =>
+      prev.includes(barberId)
+        ? prev.filter((id) => id !== barberId)
+        : [...prev, barberId],
+    );
   }
 
   function submitAdd() {
@@ -119,9 +147,13 @@ export default function ServicesSection({ salonId, services }: Props) {
         isActive: form.isActive,
       });
       if (result.success) {
+        if (selectedBarberIds.length > 0 && result.id) {
+          await setServiceBarbers(result.id, selectedBarberIds);
+        }
         toast.success("Prestation ajoutée.");
         setShowAddModal(false);
         setForm(defaultForm);
+        setSelectedBarberIds([]);
       } else {
         toast.error("Erreur lors de l'ajout.");
       }
@@ -138,16 +170,19 @@ export default function ServicesSection({ salonId, services }: Props) {
       return;
     }
     startTransition(async () => {
-      const result = await upsertService({
-        id: editingService.id,
-        salonId,
-        name,
-        category: form.category || undefined,
-        description: form.description.trim() || undefined,
-        durationMin,
-        priceCents: Math.round(priceEuros * 100),
-        isActive: form.isActive,
-      });
+      const [result] = await Promise.all([
+        upsertService({
+          id: editingService.id,
+          salonId,
+          name,
+          category: form.category || undefined,
+          description: form.description.trim() || undefined,
+          durationMin,
+          priceCents: Math.round(priceEuros * 100),
+          isActive: form.isActive,
+        }),
+        setServiceBarbers(editingService.id, selectedBarberIds),
+      ]);
       if (result.success) {
         toast.success("Prestation mise à jour.");
         setEditingService(null);
@@ -367,6 +402,9 @@ export default function ServicesSection({ salonId, services }: Props) {
           submitLabel="Ajouter"
           inputStyle={inputStyle}
           categories={knownCategories}
+          barbers={barbers}
+          selectedBarberIds={selectedBarberIds}
+          onToggleBarber={toggleBarber}
         />
       </Modal>
 
@@ -385,6 +423,9 @@ export default function ServicesSection({ salonId, services }: Props) {
           submitLabel="Enregistrer"
           inputStyle={inputStyle}
           categories={knownCategories}
+          barbers={barbers}
+          selectedBarberIds={selectedBarberIds}
+          onToggleBarber={toggleBarber}
         />
         <div
           style={{
@@ -419,6 +460,9 @@ type ServiceFormProps = {
   submitLabel: string;
   inputStyle: React.CSSProperties;
   categories: string[];
+  barbers: Barber[];
+  selectedBarberIds: string[];
+  onToggleBarber: (barberId: string) => void;
 };
 
 function ServiceForm({
@@ -430,6 +474,9 @@ function ServiceForm({
   submitLabel,
   inputStyle,
   categories,
+  barbers,
+  selectedBarberIds,
+  onToggleBarber,
 }: ServiceFormProps) {
   const [creatingNew, setCreatingNew] = useState(
     form.category !== "" && !categories.includes(form.category),
@@ -600,6 +647,41 @@ function ServiceForm({
           Actif
         </span>
       </label>
+      {barbers.length > 0 && (
+        <div>
+          <p
+            className="font-sans text-xs tracking-widest uppercase mb-2"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            Coiffeurs proposant cette prestation
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {barbers.map((b) => {
+              const checked = selectedBarberIds.includes(b.id);
+              return (
+                <label
+                  key={b.id}
+                  className="flex items-center gap-1.5 cursor-pointer px-3 py-1.5 rounded-sm font-sans text-xs transition-opacity hover:opacity-80"
+                  style={{
+                    border: `1px solid ${checked ? "var(--gold)" : "var(--border)"}`,
+                    color: checked ? "var(--gold)" : "var(--muted-foreground)",
+                    opacity: isPending ? 0.5 : 1,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => onToggleBarber(b.id)}
+                    disabled={isPending}
+                    className="sr-only"
+                  />
+                  {b.users?.full_name ?? "—"}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
       <div className="flex gap-2">
         <button
           onClick={onSubmit}

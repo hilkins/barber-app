@@ -142,11 +142,17 @@ export async function upsertService(data: {
   };
   if (data.id) {
     await admin.from("services").update(payload).eq("id", data.id);
+    revalidatePath("/admin");
+    return { success: true, id: data.id };
   } else {
-    await admin.from("services").insert(payload);
+    const { data: inserted } = await admin
+      .from("services")
+      .insert(payload)
+      .select("id")
+      .single();
+    revalidatePath("/admin");
+    return { success: true, id: inserted?.id as string };
   }
-  revalidatePath("/admin");
-  return { success: true };
 }
 
 export async function deleteService(id: string) {
@@ -201,6 +207,24 @@ export async function setBarberServices(
       .from("barber_services")
       .insert(
         serviceIds.map((sid) => ({ barber_id: barberId, service_id: sid })),
+      );
+  }
+  revalidatePath("/admin");
+  return { success: true };
+}
+
+export async function setServiceBarbers(
+  serviceId: string,
+  barberIds: string[],
+) {
+  await requireRole("owner");
+  const admin = createAdminClient();
+  await admin.from("barber_services").delete().eq("service_id", serviceId);
+  if (barberIds.length > 0) {
+    await admin
+      .from("barber_services")
+      .insert(
+        barberIds.map((bid) => ({ barber_id: bid, service_id: serviceId })),
       );
   }
   revalidatePath("/admin");
