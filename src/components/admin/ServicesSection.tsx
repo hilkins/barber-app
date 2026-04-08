@@ -2,13 +2,13 @@
 
 import { useTransition, useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, X, Eye, EyeOff, Pencil } from "lucide-react";
 import {
   upsertService,
   deleteService,
   setServiceBarbers,
 } from "@/actions/admin";
-import Modal, { DeleteIconButton, cardActionButtonClass } from "./Modal";
+import Modal, { CardIconButton, DeleteIconButton } from "./Modal";
 
 // Default display order — categories not in this list appear after, alphabetically
 const CATEGORY_ORDER = [
@@ -367,28 +367,24 @@ export default function ServicesSection({
                           )}
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
-                        <button
+                        <CardIconButton
                           onClick={() => handleToggleActive(service)}
                           disabled={isPending}
-                          className={cardActionButtonClass}
-                          style={{
-                            border: "1px solid var(--border)",
-                            color: "var(--foreground)",
-                          }}
+                          title={service.is_active ? "Désactiver" : "Activer"}
                         >
-                          {service.is_active ? "Désactiver" : "Activer"}
-                        </button>
-                        <button
+                          {service.is_active ? (
+                            <EyeOff size={14} />
+                          ) : (
+                            <Eye size={14} />
+                          )}
+                        </CardIconButton>
+                        <CardIconButton
                           onClick={() => openEdit(service)}
                           disabled={isPending}
-                          className={cardActionButtonClass}
-                          style={{
-                            border: "1px solid var(--border)",
-                            color: "var(--foreground)",
-                          }}
+                          title="Modifier"
                         >
-                          Modifier
-                        </button>
+                          <Pencil size={14} />
+                        </CardIconButton>
                         <DeleteIconButton
                           onClick={() => setConfirmDeleteId(service.id)}
                           disabled={isPending}

@@ -1,13 +1,43 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 
+export const cardActionButtonClass =
+  "font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50";
+
+type CardIconButtonProps = {
+  onClick: () => void;
+  disabled?: boolean;
+  title: string;
+  children: ReactNode;
+};
+
+export function CardIconButton({
+  onClick,
+  disabled,
+  title,
+  children,
+}: CardIconButtonProps) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      aria-label={title}
+      className={cardActionButtonClass}
+      style={{
+        border: "1px solid var(--border)",
+        color: "var(--foreground)",
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 type DeleteIconButtonProps = {
   onClick: () => void;
   disabled?: boolean;
 };
-
-export const cardActionButtonClass =
-  "font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50";
 
 export function DeleteIconButton({ onClick, disabled }: DeleteIconButtonProps) {
   return (

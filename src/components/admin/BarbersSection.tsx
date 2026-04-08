@@ -16,7 +16,8 @@ import {
   addVacationPeriod,
   deleteVacationRange,
 } from "@/actions/availability";
-import Modal, { DeleteIconButton, cardActionButtonClass } from "./Modal";
+import { CalendarDays, Pencil, Plane } from "lucide-react";
+import Modal, { CardIconButton, DeleteIconButton } from "./Modal";
 
 type Barber = {
   id: string;
@@ -234,38 +235,26 @@ export default function BarbersSection({
               )}
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
-              <button
+              <CardIconButton
                 onClick={() =>
                   setModal({ type: "availability", barberId: b.id })
                 }
-                className={cardActionButtonClass}
-                style={{
-                  border: "1px solid var(--border)",
-                  color: "var(--foreground)",
-                }}
+                title="Disponibilités"
               >
-                Disponibilités
-              </button>
-              <button
+                <CalendarDays size={14} />
+              </CardIconButton>
+              <CardIconButton
                 onClick={() => setModal({ type: "vacation", barberId: b.id })}
-                className={cardActionButtonClass}
-                style={{
-                  border: "1px solid var(--border)",
-                  color: "var(--foreground)",
-                }}
+                title="Congés"
               >
-                Congés
-              </button>
-              <button
+                <Plane size={14} />
+              </CardIconButton>
+              <CardIconButton
                 onClick={() => setModal({ type: "edit", barberId: b.id })}
-                className={cardActionButtonClass}
-                style={{
-                  border: "1px solid var(--border)",
-                  color: "var(--foreground)",
-                }}
+                title="Modifier"
               >
-                Modifier
-              </button>
+                <Pencil size={14} />
+              </CardIconButton>
               <DeleteIconButton
                 onClick={() => setConfirmDeleteId(b.id)}
                 disabled={isPending}

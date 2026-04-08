@@ -3,7 +3,8 @@
 import { useTransition, useState } from "react";
 import { toast } from "sonner";
 import { upsertLoyaltyReward, deleteLoyaltyReward } from "@/actions/admin";
-import Modal, { DeleteIconButton, cardActionButtonClass } from "./Modal";
+import { Eye, EyeOff, Pencil } from "lucide-react";
+import Modal, { CardIconButton, DeleteIconButton } from "./Modal";
 
 type Reward = {
   id: string;
@@ -228,28 +229,20 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
                 </div>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
-                <button
+                <CardIconButton
                   onClick={() => handleToggleActive(reward)}
                   disabled={isPending}
-                  className={cardActionButtonClass}
-                  style={{
-                    border: "1px solid var(--border)",
-                    color: "var(--foreground)",
-                  }}
+                  title={reward.is_active ? "Désactiver" : "Activer"}
                 >
-                  {reward.is_active ? "Désactiver" : "Activer"}
-                </button>
-                <button
+                  {reward.is_active ? <EyeOff size={14} /> : <Eye size={14} />}
+                </CardIconButton>
+                <CardIconButton
                   onClick={() => openEdit(reward)}
                   disabled={isPending}
-                  className={cardActionButtonClass}
-                  style={{
-                    border: "1px solid var(--border)",
-                    color: "var(--foreground)",
-                  }}
+                  title="Modifier"
                 >
-                  Modifier
-                </button>
+                  <Pencil size={14} />
+                </CardIconButton>
                 <DeleteIconButton
                   onClick={() => setConfirmDeleteId(reward.id)}
                   disabled={isPending}
