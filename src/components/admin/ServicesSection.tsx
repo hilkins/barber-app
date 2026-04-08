@@ -2,10 +2,18 @@
 
 import { useTransition, useState } from "react";
 import { toast } from "sonner";
+import { ChevronDown, X } from "lucide-react";
 import { upsertService, deleteService } from "@/actions/admin";
 import Modal from "./Modal";
 
-const CATEGORIES = ["Cheveux", "Formules", "Barbe", "Soins du visage", "Locks"];
+// Default display order — categories not in this list appear after, alphabetically
+const CATEGORY_ORDER = [
+  "Cheveux",
+  "Formules",
+  "Barbe",
+  "Soins du visage",
+  "Locks",
+];
 
 type Service = {
   id: string;
@@ -70,6 +78,13 @@ export default function ServicesSection({ salonId, services }: Props) {
   const [editingService, setEditingService] = useState<Service | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [form, setForm] = useState<FormState>(defaultForm);
+  // Derive known categories from services for the form datalist
+  const knownCategories = [
+    ...new Set([
+      ...CATEGORY_ORDER,
+      ...services.map((s) => s.category).filter(Boolean),
+    ]),
+  ] as string[];
 
   function openAdd() {
     setForm(defaultForm);
@@ -184,9 +199,19 @@ export default function ServicesSection({ salonId, services }: Props) {
     grouped[cat].push(s);
   }
   const orderedCategories = [
-    ...CATEGORIES.filter((c) => grouped[c]),
-    ...Object.keys(grouped).filter((c) => !CATEGORIES.includes(c)),
+    ...CATEGORY_ORDER.filter((c) => grouped[c]),
+    ...Object.keys(grouped)
+      .filter((c) => !CATEGORY_ORDER.includes(c))
+      .sort(),
   ];
+
+  const [openCategory, setOpenCategory] = useState<string | null>(
+    orderedCategories[0] ?? null,
+  );
+
+  function toggleCategory(cat: string) {
+    setOpenCategory((prev) => (prev === cat ? null : cat));
+  }
 
   return (
     <>
@@ -215,91 +240,113 @@ export default function ServicesSection({ salonId, services }: Props) {
         <div className="space-y-8">
           {orderedCategories.map((cat) => (
             <div key={cat}>
-              <h2
-                className="font-sans text-xs tracking-widest uppercase mb-3"
-                style={{ color: "var(--muted-foreground)" }}
+              <button
+                onClick={() => toggleCategory(cat)}
+                className="flex items-center gap-2 w-full text-left mb-3 group"
               >
-                {cat}
-              </h2>
-              <div className="space-y-2">
-                {grouped[cat].map((service) => (
-                  <div
-                    key={service.id}
-                    className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-                    style={cardStyle}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="flex-shrink-0 font-sans text-xs px-2 py-0.5"
-                          style={
-                            service.is_active
-                              ? {
-                                  background: "oklch(0.715 0.098 78 / 0.12)",
-                                  color: "oklch(0.58 0.098 78)",
-                                  borderRadius: "2px",
-                                }
-                              : {
-                                  background: "var(--muted)",
-                                  color: "var(--muted-foreground)",
-                                  borderRadius: "2px",
-                                }
-                          }
-                        >
-                          {service.is_active ? "Actif" : "Inactif"}
-                        </span>
-                        <div
-                          className="font-sans font-medium text-sm truncate"
-                          style={{ color: "var(--foreground)" }}
-                        >
-                          {service.name}
+                <span
+                  className="font-sans text-xs tracking-widest uppercase"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  {cat}
+                </span>
+                <span
+                  className="font-sans text-xs"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  ({grouped[cat].length})
+                </span>
+                <ChevronDown
+                  size={14}
+                  className="transition-transform"
+                  style={{
+                    color: "var(--muted-foreground)",
+                    transform:
+                      openCategory !== cat ? "rotate(-90deg)" : "rotate(0deg)",
+                  }}
+                />
+              </button>
+              {openCategory === cat && (
+                <div className="space-y-2">
+                  {grouped[cat].map((service) => (
+                    <div
+                      key={service.id}
+                      className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                      style={cardStyle}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="flex-shrink-0 font-sans text-xs px-2 py-0.5"
+                            style={
+                              service.is_active
+                                ? {
+                                    background: "oklch(0.715 0.098 78 / 0.12)",
+                                    color: "oklch(0.58 0.098 78)",
+                                    borderRadius: "2px",
+                                  }
+                                : {
+                                    background: "var(--muted)",
+                                    color: "var(--muted-foreground)",
+                                    borderRadius: "2px",
+                                  }
+                            }
+                          >
+                            {service.is_active ? "Actif" : "Inactif"}
+                          </span>
+                          <div
+                            className="font-sans font-medium text-sm truncate"
+                            style={{ color: "var(--foreground)" }}
+                          >
+                            {service.name}
+                          </div>
                         </div>
-                      </div>
-                      <div
-                        className="font-sans text-xs mt-0.5"
-                        style={{ color: "var(--muted-foreground)" }}
-                      >
-                        {service.duration_min} min ·{" "}
-                        {service.price_cents === 0
-                          ? "Sur devis"
-                          : `${(service.price_cents / 100).toFixed(2)} €`}
-                      </div>
-                      {service.description && (
                         <div
-                          className="font-sans text-xs mt-1 italic line-clamp-2"
+                          className="font-sans text-xs mt-0.5"
                           style={{ color: "var(--muted-foreground)" }}
                         >
-                          {service.description}
+                          {service.duration_min} min ·{" "}
+                          {service.price_cents === 0
+                            ? "Sur devis"
+                            : `${(service.price_cents / 100).toFixed(2)} €`}
                         </div>
-                      )}
+                        {service.description && (
+                          <div
+                            className="font-sans text-xs mt-1 italic line-clamp-2"
+                            style={{ color: "var(--muted-foreground)" }}
+                          >
+                            {service.description}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <button
+                          onClick={() => handleToggleActive(service)}
+                          disabled={isPending}
+                          className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                          style={{
+                            border: "1px solid var(--border)",
+                            color: "var(--foreground)",
+                          }}
+                        >
+                          {service.is_active ? "Désactiver" : "Activer"}
+                        </button>
+                        <button
+                          onClick={() => openEdit(service)}
+                          disabled={isPending}
+                          className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                          style={{
+                            border: "1px solid var(--border)",
+                            color: "var(--foreground)",
+                          }}
+                        >
+                          Modifier
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <button
-                        onClick={() => handleToggleActive(service)}
-                        disabled={isPending}
-                        className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                        style={{
-                          border: "1px solid var(--border)",
-                          color: "var(--foreground)",
-                        }}
-                      >
-                        {service.is_active ? "Désactiver" : "Activer"}
-                      </button>
-                      <button
-                        onClick={() => openEdit(service)}
-                        disabled={isPending}
-                        className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                        style={{
-                          border: "1px solid var(--border)",
-                          color: "var(--foreground)",
-                        }}
-                      >
-                        Modifier
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -319,6 +366,7 @@ export default function ServicesSection({ salonId, services }: Props) {
           isPending={isPending}
           submitLabel="Ajouter"
           inputStyle={inputStyle}
+          categories={knownCategories}
         />
       </Modal>
 
@@ -336,6 +384,7 @@ export default function ServicesSection({ salonId, services }: Props) {
           isPending={isPending}
           submitLabel="Enregistrer"
           inputStyle={inputStyle}
+          categories={knownCategories}
         />
         <div
           style={{
@@ -369,6 +418,7 @@ type ServiceFormProps = {
   isPending: boolean;
   submitLabel: string;
   inputStyle: React.CSSProperties;
+  categories: string[];
 };
 
 function ServiceForm({
@@ -379,7 +429,24 @@ function ServiceForm({
   isPending,
   submitLabel,
   inputStyle,
+  categories,
 }: ServiceFormProps) {
+  const [creatingNew, setCreatingNew] = useState(
+    form.category !== "" && !categories.includes(form.category),
+  );
+
+  const selectValue = creatingNew ? "__new__" : form.category;
+
+  function handleSelectChange(val: string) {
+    if (val === "__new__") {
+      setCreatingNew(true);
+      onChange("category", "");
+    } else {
+      setCreatingNew(false);
+      onChange("category", val);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -410,21 +477,50 @@ function ServiceForm({
           >
             Catégorie
           </label>
-          <select
-            id="svc-category"
-            value={form.category}
-            onChange={(e) => onChange("category", e.target.value)}
-            disabled={isPending}
-            className="w-full font-sans text-sm px-3 py-2"
-            style={inputStyle}
-          >
-            <option value="">Sans catégorie</option>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+          {creatingNew ? (
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={form.category}
+                onChange={(e) => onChange("category", e.target.value)}
+                placeholder="Nom de la nouvelle catégorie"
+                disabled={isPending}
+                autoFocus
+                className="flex-1 font-sans text-sm px-3 py-2"
+                style={inputStyle}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatingNew(false);
+                  onChange("category", "");
+                }}
+                disabled={isPending}
+                className="p-2 transition-opacity hover:opacity-70"
+                style={{ color: "var(--muted-foreground)" }}
+                aria-label="Annuler"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          ) : (
+            <select
+              id="svc-category"
+              value={selectValue}
+              onChange={(e) => handleSelectChange(e.target.value)}
+              disabled={isPending}
+              className="w-full font-sans text-sm px-3 py-2"
+              style={inputStyle}
+            >
+              <option value="">Sans catégorie</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+              <option value="__new__">+ Nouvelle catégorie…</option>
+            </select>
+          )}
         </div>
       </div>
       <div>

@@ -3,6 +3,10 @@
 - [x] Vacation system: Make barber unavailable during certain datetime range
 - [x] Add a client list tab ? Display relevant informations, like fidelity etc. notes ?
 - [x] Barber shouldn't be mixed up with client. When you add new barber it shouldn't be added from client list
+- [x] Add burger menu for navigation
+- [ ] Factorize navigation between admin and normal page ?
+- [ ] Add a profile icon  ?
+- [x] There's no way to come back from login screen to the website
 
 # Booking
 
@@ -33,12 +37,12 @@
 
 # Configuration
 
-- [ ] Configure barber working days and time from configuration page.
-- [ ] Should we change new button to open a modal or is it more consistent to have it in list ?
-- [ ] Parameters should allow for changing opening hours
+- [x] Configure barber working days and time from configuration page.
+- [x] Should we change new button to open a modal or is it more consistent to have it in list ?
+- [x] Parameters should allow for changing opening hours
 - [ ] Should have some way to add global vacation/closing period for the shop
 - [x] Editing a barber has an unstyled dedicated page instead of the in list edition
-- [ ] Use a modal for configuration of list items
+- [x] Use a modal for configuration of list items
 - [ ] Display barber next vacations somewhere ?
 - [ ] We should be able to add barber to some services directly from service add/edit modal
 - [ ] need to be able to create a category.
