@@ -16,8 +16,7 @@ import {
   addVacationPeriod,
   deleteVacationRange,
 } from "@/actions/availability";
-import { Trash2 } from "lucide-react";
-import Modal from "./Modal";
+import Modal, { DeleteIconButton } from "./Modal";
 
 type Barber = {
   id: string;
@@ -267,19 +266,10 @@ export default function BarbersSection({
               >
                 Modifier
               </button>
-              <button
+              <DeleteIconButton
                 onClick={() => setConfirmDeleteId(b.id)}
                 disabled={isPending}
-                className="p-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                style={{
-                  border: "1px solid var(--destructive)",
-                  color: "var(--destructive)",
-                  borderRadius: "2px",
-                }}
-                aria-label="Supprimer"
-              >
-                <Trash2 size={14} />
-              </button>
+              />
             </div>
           </div>
         ))}

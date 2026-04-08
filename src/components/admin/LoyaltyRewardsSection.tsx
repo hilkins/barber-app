@@ -3,8 +3,7 @@
 import { useTransition, useState } from "react";
 import { toast } from "sonner";
 import { upsertLoyaltyReward, deleteLoyaltyReward } from "@/actions/admin";
-import { Trash2 } from "lucide-react";
-import Modal from "./Modal";
+import Modal, { DeleteIconButton } from "./Modal";
 
 type Reward = {
   id: string;
@@ -251,19 +250,10 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
                 >
                   Modifier
                 </button>
-                <button
+                <DeleteIconButton
                   onClick={() => setConfirmDeleteId(reward.id)}
                   disabled={isPending}
-                  className="p-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                  style={{
-                    border: "1px solid var(--destructive)",
-                    color: "var(--destructive)",
-                    borderRadius: "2px",
-                  }}
-                  aria-label="Supprimer"
-                >
-                  <Trash2 size={14} />
-                </button>
+                />
               </div>
             </div>
           ))}

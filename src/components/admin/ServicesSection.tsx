@@ -2,13 +2,13 @@
 
 import { useTransition, useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown, X, Trash2 } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import {
   upsertService,
   deleteService,
   setServiceBarbers,
 } from "@/actions/admin";
-import Modal from "./Modal";
+import Modal, { DeleteIconButton } from "./Modal";
 
 // Default display order — categories not in this list appear after, alphabetically
 const CATEGORY_ORDER = [
@@ -389,18 +389,10 @@ export default function ServicesSection({
                         >
                           Modifier
                         </button>
-                        <button
+                        <DeleteIconButton
                           onClick={() => setConfirmDeleteId(service.id)}
                           disabled={isPending}
-                          className="font-sans text-xs px-2 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                          style={{
-                            border: "1px solid var(--destructive)",
-                            color: "var(--destructive)",
-                          }}
-                          aria-label="Supprimer"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        />
                       </div>
                     </div>
                   ))}

@@ -1,4 +1,28 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { Trash2 } from "lucide-react";
+
+type DeleteIconButtonProps = {
+  onClick: () => void;
+  disabled?: boolean;
+};
+
+export function DeleteIconButton({ onClick, disabled }: DeleteIconButtonProps) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label="Supprimer"
+      className="p-1.5 transition-opacity hover:opacity-80 disabled:opacity-50"
+      style={{
+        border: "1px solid var(--destructive)",
+        color: "var(--destructive)",
+        borderRadius: "2px",
+      }}
+    >
+      <Trash2 size={14} />
+    </button>
+  );
+}
 
 type ModalWidth = "sm" | "md" | "lg";
 
