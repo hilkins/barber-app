@@ -48,10 +48,31 @@ function LoginForm() {
       password,
     });
     if (error) {
-      setError("Email ou mot de passe incorrect");
+      setError(
+        error.message === "Invalid login credentials"
+          ? "Email ou mot de passe incorrect"
+          : error.message,
+      );
       setLoading(false);
     } else {
-      window.location.href = next;
+      let destination = next;
+      if (next === "/") {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase
+            .from("users")
+            .select("roles")
+            .eq("id", user.id)
+            .single();
+          const isStaff = profile?.roles?.some((r: string) =>
+            ["owner", "barber"].includes(r),
+          );
+          if (isStaff) destination = "/admin";
+        }
+      }
+      window.location.href = destination;
     }
   }
 
@@ -186,6 +207,16 @@ function LoginForm() {
             {loading ? "Connexion…" : "Se connecter"}
           </button>
         </form>
+
+        <div className="mt-6 text-center">
+          <a
+            href="/"
+            className="font-sans text-xs tracking-widest uppercase transition-opacity hover:opacity-80"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            ← Retour au site
+          </a>
+        </div>
       </div>
     </div>
   );
