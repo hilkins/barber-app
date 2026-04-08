@@ -185,81 +185,73 @@ export default function BarbersSection({
         {barbers.map((b) => (
           <div
             key={b.id}
-            className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            className="px-4 py-3"
             style={{
               background: "var(--card)",
               border: "1px solid var(--border)",
               borderRadius: "2px",
             }}
           >
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className="flex-shrink-0 font-sans text-xs px-2 py-0.5"
-                  style={
-                    b.is_active
-                      ? {
-                          background: "oklch(0.715 0.098 78 / 0.12)",
-                          color: "oklch(0.58 0.098 78)",
-                          borderRadius: "2px",
-                        }
-                      : {
-                          background: "var(--muted)",
-                          color: "var(--muted-foreground)",
-                          borderRadius: "2px",
-                        }
-                  }
-                >
-                  {b.is_active ? "Actif" : "Inactif"}
-                </span>
-                <div
-                  className="font-sans font-medium text-sm truncate"
-                  style={{ color: "var(--foreground)" }}
-                >
-                  {b.users?.full_name ?? "—"}
-                </div>
-              </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className="flex-shrink-0 font-sans text-xs px-2 py-0.5"
+                style={
+                  b.is_active
+                    ? {
+                        background: "oklch(0.715 0.098 78 / 0.12)",
+                        color: "oklch(0.58 0.098 78)",
+                        borderRadius: "2px",
+                      }
+                    : {
+                        background: "var(--muted)",
+                        color: "var(--muted-foreground)",
+                        borderRadius: "2px",
+                      }
+                }
+              >
+                {b.is_active ? "Actif" : "Inactif"}
+              </span>
               <div
-                className="font-sans text-xs mt-0.5 truncate"
+                className="font-sans font-medium text-sm truncate flex-1 min-w-0"
+                style={{ color: "var(--foreground)" }}
+              >
+                {b.users?.full_name ?? "—"}
+              </div>
+              <div className="flex items-center gap-1 flex-shrink-0">
+                <CardIconButton
+                  onClick={() =>
+                    setModal({ type: "availability", barberId: b.id })
+                  }
+                  title="Disponibilités"
+                >
+                  <CalendarDays size={14} />
+                </CardIconButton>
+                <CardIconButton
+                  onClick={() => setModal({ type: "vacation", barberId: b.id })}
+                  title="Congés"
+                >
+                  <Plane size={14} />
+                </CardIconButton>
+                <CardIconButton
+                  onClick={() => setModal({ type: "edit", barberId: b.id })}
+                  title="Modifier"
+                >
+                  <Pencil size={14} />
+                </CardIconButton>
+                <DeleteIconButton
+                  onClick={() => setConfirmDeleteId(b.id)}
+                  disabled={isPending}
+                />
+              </div>
+            </div>
+            {b.bio && (
+              <div
+                className="font-sans text-xs mt-1 line-clamp-2"
                 style={{ color: "var(--muted-foreground)" }}
               >
-                {b.users?.email}
+                {b.bio}
               </div>
-              {b.bio && (
-                <div
-                  className="font-sans text-xs mt-1 line-clamp-2"
-                  style={{ color: "var(--muted-foreground)" }}
-                >
-                  {b.bio}
-                </div>
-              )}
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <CardIconButton
-                onClick={() =>
-                  setModal({ type: "availability", barberId: b.id })
-                }
-                title="Disponibilités"
-              >
-                <CalendarDays size={14} />
-              </CardIconButton>
-              <CardIconButton
-                onClick={() => setModal({ type: "vacation", barberId: b.id })}
-                title="Congés"
-              >
-                <Plane size={14} />
-              </CardIconButton>
-              <CardIconButton
-                onClick={() => setModal({ type: "edit", barberId: b.id })}
-                title="Modifier"
-              >
-                <Pencil size={14} />
-              </CardIconButton>
-              <DeleteIconButton
-                onClick={() => setConfirmDeleteId(b.id)}
-                disabled={isPending}
-              />
-            </div>
+            )}
           </div>
         ))}
       </div>

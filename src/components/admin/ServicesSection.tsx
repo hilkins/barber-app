@@ -309,87 +309,77 @@ export default function ServicesSection({
                   {grouped[cat].map((service) => (
                     <div
                       key={service.id}
-                      className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                      className="px-4 py-3"
                       style={cardStyle}
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="flex-shrink-0 font-sans text-xs px-2 py-0.5"
-                            style={
-                              service.is_active
-                                ? {
-                                    background: "oklch(0.715 0.098 78 / 0.12)",
-                                    color: "oklch(0.58 0.098 78)",
-                                    borderRadius: "2px",
-                                  }
-                                : {
-                                    background: "var(--muted)",
-                                    color: "var(--muted-foreground)",
-                                    borderRadius: "2px",
-                                  }
-                            }
-                          >
-                            {service.is_active ? "Actif" : "Inactif"}
-                          </span>
-                          <div
-                            className="font-sans font-medium text-sm truncate"
-                            style={{ color: "var(--foreground)" }}
-                          >
-                            {service.name}
-                          </div>
-                        </div>
-                        <div
-                          className="font-sans text-xs mt-0.5"
-                          style={{ color: "var(--muted-foreground)" }}
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="flex-shrink-0 font-sans text-xs px-2 py-0.5"
+                          style={
+                            service.is_active
+                              ? {
+                                  background: "oklch(0.715 0.098 78 / 0.12)",
+                                  color: "oklch(0.58 0.098 78)",
+                                  borderRadius: "2px",
+                                }
+                              : {
+                                  background: "var(--muted)",
+                                  color: "var(--muted-foreground)",
+                                  borderRadius: "2px",
+                                }
+                          }
                         >
-                          {service.duration_min} min ·{" "}
-                          {service.price_cents === 0
-                            ? "Sur devis"
-                            : `${(service.price_cents / 100).toFixed(2)} €`}
+                          {service.is_active ? "Actif" : "Inactif"}
+                        </span>
+                        <div
+                          className="font-sans font-medium text-sm truncate flex-1 min-w-0"
+                          style={{ color: "var(--foreground)" }}
+                        >
+                          {service.name}
                         </div>
-                        {service.description && (
-                          <div
-                            className="font-sans text-xs mt-1 italic line-clamp-2"
-                            style={{ color: "var(--muted-foreground)" }}
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                          <CardIconButton
+                            onClick={() => handleToggleActive(service)}
+                            disabled={isPending}
+                            title={service.is_active ? "Désactiver" : "Activer"}
                           >
-                            {service.description}
+                            {service.is_active ? (
+                              <EyeOff size={14} />
+                            ) : (
+                              <Eye size={14} />
+                            )}
+                          </CardIconButton>
+                          <CardIconButton
+                            onClick={() => openEdit(service)}
+                            disabled={isPending}
+                            title="Modifier"
+                          >
+                            <Pencil size={14} />
+                          </CardIconButton>
+                          <DeleteIconButton
+                            onClick={() => setConfirmDeleteId(service.id)}
+                            disabled={isPending}
+                          />
+                        </div>
+                      </div>
+                      <div
+                        className="font-sans text-xs mt-0.5"
+                        style={{ color: "var(--muted-foreground)" }}
+                      >
+                        {service.duration_min} min ·{" "}
+                        {service.price_cents === 0
+                          ? "Sur devis"
+                          : `${(service.price_cents / 100).toFixed(2)} €`}
+                      </div>
+                      {service.is_active &&
+                        !assignedBarbersByService[service.id]?.length && (
+                          <div
+                            className="font-sans text-xs mt-0.5"
+                            style={{ color: "var(--destructive)" }}
+                          >
+                            Aucun coiffeur associé
                           </div>
                         )}
-                        {service.is_active &&
-                          !assignedBarbersByService[service.id]?.length && (
-                            <div
-                              className="font-sans text-xs mt-1"
-                              style={{ color: "var(--destructive)" }}
-                            >
-                              Aucun coiffeur associé
-                            </div>
-                          )}
-                      </div>
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        <CardIconButton
-                          onClick={() => handleToggleActive(service)}
-                          disabled={isPending}
-                          title={service.is_active ? "Désactiver" : "Activer"}
-                        >
-                          {service.is_active ? (
-                            <EyeOff size={14} />
-                          ) : (
-                            <Eye size={14} />
-                          )}
-                        </CardIconButton>
-                        <CardIconButton
-                          onClick={() => openEdit(service)}
-                          disabled={isPending}
-                          title="Modifier"
-                        >
-                          <Pencil size={14} />
-                        </CardIconButton>
-                        <DeleteIconButton
-                          onClick={() => setConfirmDeleteId(service.id)}
-                          disabled={isPending}
-                        />
-                      </div>
                     </div>
                   ))}
                 </div>
