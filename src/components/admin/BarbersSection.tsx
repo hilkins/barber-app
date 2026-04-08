@@ -16,6 +16,7 @@ import {
   addVacationPeriod,
   deleteVacationRange,
 } from "@/actions/availability";
+import { Trash2 } from "lucide-react";
 import Modal from "./Modal";
 
 type Barber = {
@@ -104,6 +105,7 @@ export default function BarbersSection({
   const [isPending, startTransition] = useTransition();
   const [addForm, setAddForm] = useState<AddFormState>(defaultAddForm);
   const [modal, setModal] = useState<BarberModal>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   function handleAddFormChange(field: keyof AddFormState, value: string) {
     setAddForm((prev) => ({ ...prev, [field]: value }));
@@ -220,38 +222,88 @@ export default function BarbersSection({
               )}
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
-              <button
-                onClick={() =>
-                  setModal({ type: "availability", barberId: b.id })
-                }
-                className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
-                style={{
-                  border: "1px solid var(--border)",
-                  color: "var(--foreground)",
-                }}
-              >
-                Disponibilités
-              </button>
-              <button
-                onClick={() => setModal({ type: "vacation", barberId: b.id })}
-                className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
-                style={{
-                  border: "1px solid var(--border)",
-                  color: "var(--foreground)",
-                }}
-              >
-                Congés
-              </button>
-              <button
-                onClick={() => setModal({ type: "edit", barberId: b.id })}
-                className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
-                style={{
-                  border: "1px solid var(--border)",
-                  color: "var(--foreground)",
-                }}
-              >
-                Modifier
-              </button>
+              {confirmDeleteId === b.id ? (
+                <>
+                  <button
+                    onClick={() => {
+                      startTransition(async () => {
+                        const res = await deleteBarber(b.id);
+                        if (res.success) {
+                          toast.success("Coiffeur supprimé.");
+                          setConfirmDeleteId(null);
+                        } else {
+                          toast.error("Erreur lors de la suppression.");
+                          setConfirmDeleteId(null);
+                        }
+                      });
+                    }}
+                    disabled={isPending}
+                    className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                    style={{
+                      border: "1px solid var(--destructive)",
+                      color: "var(--destructive)",
+                    }}
+                  >
+                    Confirmer
+                  </button>
+                  <button
+                    onClick={() => setConfirmDeleteId(null)}
+                    disabled={isPending}
+                    className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                    style={{
+                      border: "1px solid var(--border)",
+                      color: "var(--muted-foreground)",
+                    }}
+                  >
+                    Annuler
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={() =>
+                      setModal({ type: "availability", barberId: b.id })
+                    }
+                    className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+                    style={{
+                      border: "1px solid var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    Disponibilités
+                  </button>
+                  <button
+                    onClick={() =>
+                      setModal({ type: "vacation", barberId: b.id })
+                    }
+                    className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+                    style={{
+                      border: "1px solid var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    Congés
+                  </button>
+                  <button
+                    onClick={() => setModal({ type: "edit", barberId: b.id })}
+                    className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+                    style={{
+                      border: "1px solid var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    Modifier
+                  </button>
+                  <button
+                    onClick={() => setConfirmDeleteId(b.id)}
+                    className="p-1.5 rounded-sm transition-opacity hover:opacity-70"
+                    style={{ color: "var(--muted-foreground)" }}
+                    aria-label="Supprimer"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </>
+              )}
             </div>
           </div>
         ))}
@@ -855,18 +907,6 @@ function BarberInlineEditPanel({
     });
   }
 
-  function handleDelete() {
-    startTransition(async () => {
-      const res = await deleteBarber(barber.id);
-      if (res.success) {
-        toast.success("Coiffeur supprimé.");
-        onClose();
-      } else {
-        toast.error("Erreur lors de la suppression.");
-      }
-    });
-  }
-
   return (
     <div>
       <div className="space-y-4">
@@ -995,25 +1035,6 @@ function BarberInlineEditPanel({
             Annuler
           </button>
         </div>
-      </div>
-      <div
-        style={{
-          marginTop: "1.5rem",
-          paddingTop: "1rem",
-          borderTop: "1px solid var(--border)",
-        }}
-      >
-        <button
-          onClick={handleDelete}
-          disabled={isPending}
-          className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-          style={{
-            border: "1px solid var(--destructive)",
-            color: "var(--destructive)",
-          }}
-        >
-          Supprimer le coiffeur
-        </button>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useTransition, useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, X, Trash2 } from "lucide-react";
 import {
   upsertService,
   deleteService,
@@ -96,6 +96,7 @@ export default function ServicesSection({
   const [showAddModal, setShowAddModal] = useState(false);
   const [form, setForm] = useState<FormState>(defaultForm);
   const [selectedBarberIds, setSelectedBarberIds] = useState<string[]>([]);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   // Derive known categories from services for the form datalist
   const knownCategories = [
     ...new Set([
@@ -197,9 +198,11 @@ export default function ServicesSection({
       const result = await deleteService(id);
       if (result.success) {
         toast.success("Prestation supprimée.");
+        setConfirmDeleteId(null);
         setEditingService(null);
       } else {
         toast.error("Erreur lors de la suppression.");
+        setConfirmDeleteId(null);
       }
     });
   }
@@ -364,28 +367,66 @@ export default function ServicesSection({
                           )}
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
-                        <button
-                          onClick={() => handleToggleActive(service)}
-                          disabled={isPending}
-                          className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                          style={{
-                            border: "1px solid var(--border)",
-                            color: "var(--foreground)",
-                          }}
-                        >
-                          {service.is_active ? "Désactiver" : "Activer"}
-                        </button>
-                        <button
-                          onClick={() => openEdit(service)}
-                          disabled={isPending}
-                          className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                          style={{
-                            border: "1px solid var(--border)",
-                            color: "var(--foreground)",
-                          }}
-                        >
-                          Modifier
-                        </button>
+                        {confirmDeleteId === service.id ? (
+                          <>
+                            <button
+                              onClick={() => handleDelete(service.id)}
+                              disabled={isPending}
+                              className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                              style={{
+                                border: "1px solid var(--destructive)",
+                                color: "var(--destructive)",
+                              }}
+                            >
+                              Confirmer
+                            </button>
+                            <button
+                              onClick={() => setConfirmDeleteId(null)}
+                              disabled={isPending}
+                              className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                              style={{
+                                border: "1px solid var(--border)",
+                                color: "var(--muted-foreground)",
+                              }}
+                            >
+                              Annuler
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => handleToggleActive(service)}
+                              disabled={isPending}
+                              className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                              style={{
+                                border: "1px solid var(--border)",
+                                color: "var(--foreground)",
+                              }}
+                            >
+                              {service.is_active ? "Désactiver" : "Activer"}
+                            </button>
+                            <button
+                              onClick={() => openEdit(service)}
+                              disabled={isPending}
+                              className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                              style={{
+                                border: "1px solid var(--border)",
+                                color: "var(--foreground)",
+                              }}
+                            >
+                              Modifier
+                            </button>
+                            <button
+                              onClick={() => setConfirmDeleteId(service.id)}
+                              disabled={isPending}
+                              className="p-1.5 rounded-sm transition-opacity hover:opacity-70 disabled:opacity-50"
+                              style={{ color: "var(--muted-foreground)" }}
+                              aria-label="Supprimer"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -436,25 +477,6 @@ export default function ServicesSection({
           selectedBarberIds={selectedBarberIds}
           onToggleBarber={toggleBarber}
         />
-        <div
-          style={{
-            marginTop: "1.5rem",
-            paddingTop: "1rem",
-            borderTop: "1px solid var(--border)",
-          }}
-        >
-          <button
-            onClick={() => handleDelete(editingService!.id)}
-            disabled={isPending}
-            className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-            style={{
-              border: "1px solid var(--destructive)",
-              color: "var(--destructive)",
-            }}
-          >
-            Supprimer la prestation
-          </button>
-        </div>
       </Modal>
     </>
   );

@@ -3,6 +3,7 @@
 import { useTransition, useState } from "react";
 import { toast } from "sonner";
 import { upsertLoyaltyReward, deleteLoyaltyReward } from "@/actions/admin";
+import { Trash2 } from "lucide-react";
 import Modal from "./Modal";
 
 type Reward = {
@@ -56,6 +57,7 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
   const [editingReward, setEditingReward] = useState<Reward | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [form, setForm] = useState<FormState>(defaultForm);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   function openAdd() {
     setForm(defaultForm);
@@ -125,9 +127,11 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
       const result = await deleteLoyaltyReward(id);
       if (result.success) {
         toast.success("Récompense supprimée.");
+        setConfirmDeleteId(null);
         setEditingReward(null);
       } else {
         toast.error("Erreur lors de la suppression.");
+        setConfirmDeleteId(null);
       }
     });
   }
@@ -225,28 +229,66 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
                 </div>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
-                <button
-                  onClick={() => handleToggleActive(reward)}
-                  disabled={isPending}
-                  className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                  style={{
-                    border: "1px solid var(--border)",
-                    color: "var(--foreground)",
-                  }}
-                >
-                  {reward.is_active ? "Désactiver" : "Activer"}
-                </button>
-                <button
-                  onClick={() => openEdit(reward)}
-                  disabled={isPending}
-                  className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                  style={{
-                    border: "1px solid var(--border)",
-                    color: "var(--foreground)",
-                  }}
-                >
-                  Modifier
-                </button>
+                {confirmDeleteId === reward.id ? (
+                  <>
+                    <button
+                      onClick={() => handleDelete(reward.id)}
+                      disabled={isPending}
+                      className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                      style={{
+                        border: "1px solid var(--destructive)",
+                        color: "var(--destructive)",
+                      }}
+                    >
+                      Confirmer
+                    </button>
+                    <button
+                      onClick={() => setConfirmDeleteId(null)}
+                      disabled={isPending}
+                      className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                      style={{
+                        border: "1px solid var(--border)",
+                        color: "var(--muted-foreground)",
+                      }}
+                    >
+                      Annuler
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => handleToggleActive(reward)}
+                      disabled={isPending}
+                      className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                      style={{
+                        border: "1px solid var(--border)",
+                        color: "var(--foreground)",
+                      }}
+                    >
+                      {reward.is_active ? "Désactiver" : "Activer"}
+                    </button>
+                    <button
+                      onClick={() => openEdit(reward)}
+                      disabled={isPending}
+                      className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                      style={{
+                        border: "1px solid var(--border)",
+                        color: "var(--foreground)",
+                      }}
+                    >
+                      Modifier
+                    </button>
+                    <button
+                      onClick={() => setConfirmDeleteId(reward.id)}
+                      disabled={isPending}
+                      className="p-1.5 rounded-sm transition-opacity hover:opacity-70 disabled:opacity-50"
+                      style={{ color: "var(--muted-foreground)" }}
+                      aria-label="Supprimer"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           ))}
@@ -287,25 +329,6 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
           submitLabel="Enregistrer"
           inputStyle={inputStyle}
         />
-        <div
-          style={{
-            marginTop: "1.5rem",
-            paddingTop: "1rem",
-            borderTop: "1px solid var(--border)",
-          }}
-        >
-          <button
-            onClick={() => handleDelete(editingReward!.id)}
-            disabled={isPending}
-            className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-            style={{
-              border: "1px solid var(--destructive)",
-              color: "var(--destructive)",
-            }}
-          >
-            Supprimer la récompense
-          </button>
-        </div>
       </Modal>
     </>
   );
