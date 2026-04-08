@@ -353,6 +353,15 @@ export default function ServicesSection({
                             {service.description}
                           </div>
                         )}
+                        {service.is_active &&
+                          !assignedBarbersByService[service.id]?.length && (
+                            <div
+                              className="font-sans text-xs mt-1"
+                              style={{ color: "var(--destructive)" }}
+                            >
+                              Aucun coiffeur associé
+                            </div>
+                          )}
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
                         <button
