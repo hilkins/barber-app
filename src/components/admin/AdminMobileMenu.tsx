@@ -36,9 +36,10 @@ export function AdminMobileMenu({ tabs }: Props) {
 
       {open && (
         <div
-          className="sm:hidden absolute left-0 right-0 z-50 flex flex-col"
+          className="sm:hidden absolute left-0 right-0 flex flex-col"
           style={{
             top: "100%",
+            zIndex: 9999,
             background: "var(--charcoal)",
             borderBottom: "1px solid rgba(255,255,255,0.08)",
           }}
