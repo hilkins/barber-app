@@ -386,21 +386,6 @@ function RewardForm({
           />
         </div>
       </div>
-      <label className="flex items-center gap-2 cursor-pointer">
-        <input
-          type="checkbox"
-          checked={form.isActive}
-          onChange={(e) => onChange("isActive", e.target.checked)}
-          disabled={isPending}
-          className="h-4 w-4"
-        />
-        <span
-          className="font-sans text-xs tracking-widest uppercase"
-          style={{ color: "var(--muted-foreground)" }}
-        >
-          Actif
-        </span>
-      </label>
       <div className="flex gap-2">
         <button
           onClick={onSubmit}

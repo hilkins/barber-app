@@ -16,7 +16,7 @@ import {
   addVacationPeriod,
   deleteVacationRange,
 } from "@/actions/availability";
-import { CalendarDays, Pencil, Plane } from "lucide-react";
+import { CalendarDays, Eye, EyeOff, Pencil, Plane } from "lucide-react";
 import Modal, { CardIconButton, DeleteIconButton } from "./Modal";
 
 type Barber = {
@@ -109,6 +109,22 @@ export default function BarbersSection({
 
   function handleAddFormChange(field: keyof AddFormState, value: string) {
     setAddForm((prev) => ({ ...prev, [field]: value }));
+  }
+
+  function handleToggleBarberActive(b: Barber) {
+    startTransition(async () => {
+      const result = await upsertBarber({
+        id: b.id,
+        userId: b.user_id,
+        salonId: b.salon_id,
+        isActive: !b.is_active,
+      });
+      if (result.success) {
+        toast.success(b.is_active ? "Coiffeur désactivé." : "Coiffeur activé.");
+      } else {
+        toast.error("Erreur lors du changement de statut.");
+      }
+    });
   }
 
   function handleDeleteBarber(id: string) {
@@ -212,6 +228,13 @@ export default function BarbersSection({
                 {b.users?.full_name ?? "—"}
               </div>
               <div className="flex items-center gap-1 flex-shrink-0">
+                <CardIconButton
+                  onClick={() => handleToggleBarberActive(b)}
+                  disabled={isPending}
+                  title={b.is_active ? "Désactiver" : "Activer"}
+                >
+                  {b.is_active ? <EyeOff size={14} /> : <Eye size={14} />}
+                </CardIconButton>
                 <CardIconButton
                   onClick={() =>
                     setModal({ type: "availability", barberId: b.id })
@@ -854,7 +877,6 @@ function BarberInlineEditPanel({
 }) {
   const [isPending, startTransition] = useTransition();
   const [bio, setBio] = useState(barber.bio ?? "");
-  const [isActive, setIsActive] = useState(barber.is_active);
   const [selected, setSelected] = useState<Set<string>>(
     new Set(initialAssignedIds),
   );
@@ -875,7 +897,6 @@ function BarberInlineEditPanel({
           userId: barber.user_id,
           salonId: barber.salon_id,
           bio: bio.trim() || undefined,
-          isActive,
         }),
         setBarberServices(barber.id, Array.from(selected)),
       ]);
@@ -908,22 +929,6 @@ function BarberInlineEditPanel({
             style={inputStyle}
           />
         </div>
-
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={isActive}
-            onChange={(e) => setIsActive(e.target.checked)}
-            disabled={isPending}
-            className="h-4 w-4"
-          />
-          <span
-            className="font-sans text-xs tracking-widest uppercase"
-            style={{ color: "var(--muted-foreground)" }}
-          >
-            Actif
-          </span>
-        </label>
 
         {allServices.length > 0 && (
           <div className="space-y-3">
