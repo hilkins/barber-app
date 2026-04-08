@@ -12,7 +12,7 @@ type CardIconButtonProps = {
 };
 
 const cardIconButtonClass =
-  "px-2 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50";
+  "inline-flex items-center justify-center px-2 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50";
 
 export function CardIconButton({
   onClick,
