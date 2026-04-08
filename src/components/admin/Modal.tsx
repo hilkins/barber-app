@@ -12,7 +12,7 @@ export function DeleteIconButton({ onClick, disabled }: DeleteIconButtonProps) {
       onClick={onClick}
       disabled={disabled}
       aria-label="Supprimer"
-      className="p-1.5 transition-opacity hover:opacity-80 disabled:opacity-50"
+      className="px-2 py-1.5 transition-opacity hover:opacity-80 disabled:opacity-50"
       style={{
         border: "1px solid var(--destructive)",
         color: "var(--destructive)",
