@@ -40,14 +40,17 @@
 - [x] Configure barber working days and time from configuration page.
 - [x] Should we change new button to open a modal or is it more consistent to have it in list ?
 - [x] Parameters should allow for changing opening hours
-- [ ] Should have some way to add global vacation/closing period for the shop
+- [x] Should have some way to add global vacation/closing period for the shop
 - [x] Editing a barber has an unstyled dedicated page instead of the in list edition
 - [x] Use a modal for configuration of list items
 - [ ] Display barber next vacations somewhere ?
-- [ ] We should be able to add barber to some services directly from service add/edit modal
-- [ ] need to be able to create a category.
-- [ ] make categories collapsible in configuration
+- [x] We should be able to add barber to some services directly from service add/edit modal
+- [x] need to be able to create a category.
+- [x] make categories collapsible in configuration
+- [x] show an error on a service if it's not associated to anyone
+- [x] Deleting something has no conirmation. Should we pull up the delete to be on the card, instead of in the modal  ? And add a confirmation modal when clicking it  ?
 
 # Future ideas
 
 - [ ] Display shop products as well. Could integrate simple ERP features ?
+- [ ] Check how to tackle RGPD constraints regarding user data.

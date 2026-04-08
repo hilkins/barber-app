@@ -111,6 +111,19 @@ export default function BarbersSection({
     setAddForm((prev) => ({ ...prev, [field]: value }));
   }
 
+  function handleDeleteBarber(id: string) {
+    startTransition(async () => {
+      const res = await deleteBarber(id);
+      if (res.success) {
+        toast.success("Coiffeur supprimé.");
+        setConfirmDeleteId(null);
+      } else {
+        toast.error("Erreur lors de la suppression.");
+        setConfirmDeleteId(null);
+      }
+    });
+  }
+
   function submitAdd() {
     if (!addForm.name.trim() || !addForm.email.trim()) {
       toast.error("Nom et email requis.");
@@ -222,88 +235,51 @@ export default function BarbersSection({
               )}
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
-              {confirmDeleteId === b.id ? (
-                <>
-                  <button
-                    onClick={() => {
-                      startTransition(async () => {
-                        const res = await deleteBarber(b.id);
-                        if (res.success) {
-                          toast.success("Coiffeur supprimé.");
-                          setConfirmDeleteId(null);
-                        } else {
-                          toast.error("Erreur lors de la suppression.");
-                          setConfirmDeleteId(null);
-                        }
-                      });
-                    }}
-                    disabled={isPending}
-                    className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                    style={{
-                      border: "1px solid var(--destructive)",
-                      color: "var(--destructive)",
-                    }}
-                  >
-                    Confirmer
-                  </button>
-                  <button
-                    onClick={() => setConfirmDeleteId(null)}
-                    disabled={isPending}
-                    className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
-                    style={{
-                      border: "1px solid var(--border)",
-                      color: "var(--muted-foreground)",
-                    }}
-                  >
-                    Annuler
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() =>
-                      setModal({ type: "availability", barberId: b.id })
-                    }
-                    className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
-                    style={{
-                      border: "1px solid var(--border)",
-                      color: "var(--foreground)",
-                    }}
-                  >
-                    Disponibilités
-                  </button>
-                  <button
-                    onClick={() =>
-                      setModal({ type: "vacation", barberId: b.id })
-                    }
-                    className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
-                    style={{
-                      border: "1px solid var(--border)",
-                      color: "var(--foreground)",
-                    }}
-                  >
-                    Congés
-                  </button>
-                  <button
-                    onClick={() => setModal({ type: "edit", barberId: b.id })}
-                    className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
-                    style={{
-                      border: "1px solid var(--border)",
-                      color: "var(--foreground)",
-                    }}
-                  >
-                    Modifier
-                  </button>
-                  <button
-                    onClick={() => setConfirmDeleteId(b.id)}
-                    className="p-1.5 rounded-sm transition-opacity hover:opacity-70"
-                    style={{ color: "var(--muted-foreground)" }}
-                    aria-label="Supprimer"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </>
-              )}
+              <button
+                onClick={() =>
+                  setModal({ type: "availability", barberId: b.id })
+                }
+                className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+                style={{
+                  border: "1px solid var(--border)",
+                  color: "var(--foreground)",
+                }}
+              >
+                Disponibilités
+              </button>
+              <button
+                onClick={() => setModal({ type: "vacation", barberId: b.id })}
+                className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+                style={{
+                  border: "1px solid var(--border)",
+                  color: "var(--foreground)",
+                }}
+              >
+                Congés
+              </button>
+              <button
+                onClick={() => setModal({ type: "edit", barberId: b.id })}
+                className="font-sans text-xs tracking-widest uppercase px-4 py-2 rounded-sm transition-opacity hover:opacity-80"
+                style={{
+                  border: "1px solid var(--border)",
+                  color: "var(--foreground)",
+                }}
+              >
+                Modifier
+              </button>
+              <button
+                onClick={() => setConfirmDeleteId(b.id)}
+                disabled={isPending}
+                className="p-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                style={{
+                  border: "1px solid var(--destructive)",
+                  color: "var(--destructive)",
+                  borderRadius: "2px",
+                }}
+                aria-label="Supprimer"
+              >
+                <Trash2 size={14} />
+              </button>
             </div>
           </div>
         ))}
@@ -447,6 +423,46 @@ export default function BarbersSection({
           />
         </Modal>
       )}
+
+      {/* Delete confirmation modal */}
+      <Modal
+        open={confirmDeleteId !== null}
+        onClose={() => setConfirmDeleteId(null)}
+        title="Supprimer le coiffeur"
+        width="sm"
+      >
+        <p
+          className="font-sans text-sm mb-6"
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          Cette action est irréversible.
+        </p>
+        <div className="flex gap-2">
+          <button
+            onClick={() => handleDeleteBarber(confirmDeleteId!)}
+            disabled={isPending}
+            className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+            style={{
+              background: "var(--destructive)",
+              color: "var(--destructive-foreground)",
+            }}
+          >
+            {isPending ? "En cours…" : "Supprimer"}
+          </button>
+          <button
+            onClick={() => setConfirmDeleteId(null)}
+            disabled={isPending}
+            className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+            style={{
+              border: "1px solid var(--border)",
+              color: "var(--foreground)",
+              borderRadius: "2px",
+            }}
+          >
+            Annuler
+          </button>
+        </div>
+      </Modal>
     </>
   );
 }
