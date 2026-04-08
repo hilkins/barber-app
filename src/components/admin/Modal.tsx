@@ -11,6 +11,9 @@ type CardIconButtonProps = {
   children: ReactNode;
 };
 
+const cardIconButtonClass =
+  "px-2 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50";
+
 export function CardIconButton({
   onClick,
   disabled,
@@ -23,7 +26,7 @@ export function CardIconButton({
       disabled={disabled}
       title={title}
       aria-label={title}
-      className={cardActionButtonClass}
+      className={cardIconButtonClass}
       style={{
         border: "1px solid var(--border)",
         color: "var(--foreground)",
@@ -45,7 +48,8 @@ export function DeleteIconButton({ onClick, disabled }: DeleteIconButtonProps) {
       onClick={onClick}
       disabled={disabled}
       aria-label="Supprimer"
-      className={cardActionButtonClass}
+      title="Supprimer"
+      className={cardIconButtonClass}
       style={{
         border: "1px solid var(--destructive)",
         color: "var(--destructive)",
