@@ -8,7 +8,7 @@ import {
   deleteService,
   setServiceBarbers,
 } from "@/actions/admin";
-import Modal, { DeleteIconButton } from "./Modal";
+import Modal, { DeleteIconButton, cardActionButtonClass } from "./Modal";
 
 // Default display order — categories not in this list appear after, alphabetically
 const CATEGORY_ORDER = [
@@ -370,7 +370,7 @@ export default function ServicesSection({
                         <button
                           onClick={() => handleToggleActive(service)}
                           disabled={isPending}
-                          className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                          className={cardActionButtonClass}
                           style={{
                             border: "1px solid var(--border)",
                             color: "var(--foreground)",
@@ -381,7 +381,7 @@ export default function ServicesSection({
                         <button
                           onClick={() => openEdit(service)}
                           disabled={isPending}
-                          className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                          className={cardActionButtonClass}
                           style={{
                             border: "1px solid var(--border)",
                             color: "var(--foreground)",

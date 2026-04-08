@@ -3,7 +3,7 @@
 import { useTransition, useState } from "react";
 import { toast } from "sonner";
 import { upsertLoyaltyReward, deleteLoyaltyReward } from "@/actions/admin";
-import Modal, { DeleteIconButton } from "./Modal";
+import Modal, { DeleteIconButton, cardActionButtonClass } from "./Modal";
 
 type Reward = {
   id: string;
@@ -231,7 +231,7 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
                 <button
                   onClick={() => handleToggleActive(reward)}
                   disabled={isPending}
-                  className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                  className={cardActionButtonClass}
                   style={{
                     border: "1px solid var(--border)",
                     color: "var(--foreground)",
@@ -242,7 +242,7 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
                 <button
                   onClick={() => openEdit(reward)}
                   disabled={isPending}
-                  className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50"
+                  className={cardActionButtonClass}
                   style={{
                     border: "1px solid var(--border)",
                     color: "var(--foreground)",

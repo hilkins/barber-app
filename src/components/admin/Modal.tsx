@@ -6,17 +6,19 @@ type DeleteIconButtonProps = {
   disabled?: boolean;
 };
 
+export const cardActionButtonClass =
+  "font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50";
+
 export function DeleteIconButton({ onClick, disabled }: DeleteIconButtonProps) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
       aria-label="Supprimer"
-      className="px-2 py-1.5 transition-opacity hover:opacity-80 disabled:opacity-50"
+      className={cardActionButtonClass}
       style={{
         border: "1px solid var(--destructive)",
         color: "var(--destructive)",
-        borderRadius: "2px",
       }}
     >
       <Trash2 size={14} />

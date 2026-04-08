@@ -16,7 +16,7 @@ import {
   addVacationPeriod,
   deleteVacationRange,
 } from "@/actions/availability";
-import Modal, { DeleteIconButton } from "./Modal";
+import Modal, { DeleteIconButton, cardActionButtonClass } from "./Modal";
 
 type Barber = {
   id: string;
@@ -238,7 +238,7 @@ export default function BarbersSection({
                 onClick={() =>
                   setModal({ type: "availability", barberId: b.id })
                 }
-                className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80"
+                className={cardActionButtonClass}
                 style={{
                   border: "1px solid var(--border)",
                   color: "var(--foreground)",
@@ -248,7 +248,7 @@ export default function BarbersSection({
               </button>
               <button
                 onClick={() => setModal({ type: "vacation", barberId: b.id })}
-                className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80"
+                className={cardActionButtonClass}
                 style={{
                   border: "1px solid var(--border)",
                   color: "var(--foreground)",
@@ -258,7 +258,7 @@ export default function BarbersSection({
               </button>
               <button
                 onClick={() => setModal({ type: "edit", barberId: b.id })}
-                className="font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80"
+                className={cardActionButtonClass}
                 style={{
                   border: "1px solid var(--border)",
                   color: "var(--foreground)",
