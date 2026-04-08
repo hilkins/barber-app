@@ -2,7 +2,11 @@
 
 import { useTransition, useState } from "react";
 import { toast } from "sonner";
-import { upsertSalonSettings } from "@/actions/admin";
+import {
+  upsertSalonSettings,
+  addShopClosure,
+  deleteShopClosure,
+} from "@/actions/admin";
 
 type DayHours = { open: string; close: string };
 type OpeningHours = Record<string, DayHours>;
@@ -16,8 +20,17 @@ type Salon = {
   opening_hours: OpeningHours;
 };
 
+type ShopClosure = {
+  id: string;
+  start_date: string;
+  end_date: string;
+  note: string | null;
+};
+
 type Props = {
   salon: Salon;
+  salonId: string;
+  shopClosures: ShopClosure[];
 };
 
 const inputStyle = {
@@ -41,7 +54,11 @@ const WEEK_DAYS = [
 
 const DEFAULT_HOURS: DayHours = { open: "09:00", close: "19:00" };
 
-export default function SettingsSection({ salon }: Props) {
+export default function SettingsSection({
+  salon,
+  salonId,
+  shopClosures,
+}: Props) {
   const [isPending, startTransition] = useTransition();
   const [name, setName] = useState(salon.name ?? "");
   const [address, setAddress] = useState(salon.address ?? "");
@@ -52,6 +69,39 @@ export default function SettingsSection({ salon }: Props) {
   const [openingHours, setOpeningHours] = useState<OpeningHours>(
     salon.opening_hours ?? {},
   );
+  const [closureStart, setClosureStart] = useState("");
+  const [closureEnd, setClosureEnd] = useState("");
+  const [closureNote, setClosureNote] = useState("");
+  const [closurePending, startClosureTransition] = useTransition();
+
+  function handleAddClosure() {
+    if (!closureStart || !closureEnd) {
+      return;
+    }
+    startClosureTransition(async () => {
+      const result = await addShopClosure({
+        salonId,
+        startDate: closureStart,
+        endDate: closureEnd,
+        note: closureNote.trim() || undefined,
+      });
+      if (result.success) {
+        setClosureStart("");
+        setClosureEnd("");
+        setClosureNote("");
+        toast.success("Fermeture ajoutée.");
+      } else {
+        toast.error("Erreur lors de l'ajout.");
+      }
+    });
+  }
+
+  function handleDeleteClosure(id: string) {
+    startClosureTransition(async () => {
+      await deleteShopClosure(id);
+      toast.success("Fermeture supprimée.");
+    });
+  }
 
   function toggleDay(key: string, enabled: boolean) {
     setOpeningHours((prev) => {
@@ -330,6 +380,157 @@ export default function SettingsSection({ salon }: Props) {
             })}
           </div>
           <div className="p-6 pt-4" />
+        </div>
+
+        {/* Shop closures */}
+        <div
+          className="p-6 space-y-5"
+          style={{
+            background: "var(--card)",
+            border: "1px solid var(--border)",
+            borderRadius: "2px",
+          }}
+        >
+          <div>
+            <h2
+              className="font-sans text-xs tracking-widest uppercase mb-1"
+              style={{ color: "var(--muted-foreground)" }}
+            >
+              Fermetures exceptionnelles
+            </h2>
+            <p
+              className="font-sans text-xs"
+              style={{ color: "var(--muted-foreground)" }}
+            >
+              Aucune réservation ne pourra être prise pendant ces périodes.
+            </p>
+          </div>
+
+          {shopClosures.length > 0 && (
+            <div className="space-y-2">
+              {shopClosures.map((c) => (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between gap-3 px-4 py-3"
+                  style={{
+                    background: "var(--background)",
+                    border: "1px solid var(--border)",
+                    borderRadius: "2px",
+                  }}
+                >
+                  <div className="min-w-0">
+                    <span
+                      className="font-sans text-sm"
+                      style={{ color: "var(--foreground)" }}
+                    >
+                      {new Date(c.start_date + "T12:00:00").toLocaleDateString(
+                        "fr-FR",
+                        { day: "numeric", month: "short", year: "numeric" },
+                      )}
+                      {c.start_date !== c.end_date && (
+                        <>
+                          {" → "}
+                          {new Date(
+                            c.end_date + "T12:00:00",
+                          ).toLocaleDateString("fr-FR", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </>
+                      )}
+                    </span>
+                    {c.note && (
+                      <span
+                        className="font-sans text-xs ml-3 italic"
+                        style={{ color: "var(--muted-foreground)" }}
+                      >
+                        {c.note}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => handleDeleteClosure(c.id)}
+                    disabled={closurePending}
+                    className="font-sans text-xs tracking-widest uppercase px-3 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50 flex-shrink-0"
+                    style={{
+                      border: "1px solid var(--destructive)",
+                      color: "var(--destructive)",
+                    }}
+                  >
+                    Supprimer
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="closure-start"
+                  className="block font-sans text-xs tracking-widest uppercase mb-1"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  Du
+                </label>
+                <input
+                  id="closure-start"
+                  type="date"
+                  value={closureStart}
+                  onChange={(e) => {
+                    setClosureStart(e.target.value);
+                    if (!closureEnd || e.target.value > closureEnd) {
+                      setClosureEnd(e.target.value);
+                    }
+                  }}
+                  disabled={closurePending}
+                  className="w-full font-sans text-sm px-3 py-2"
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="closure-end"
+                  className="block font-sans text-xs tracking-widest uppercase mb-1"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  Au
+                </label>
+                <input
+                  id="closure-end"
+                  type="date"
+                  value={closureEnd}
+                  min={closureStart}
+                  onChange={(e) => setClosureEnd(e.target.value)}
+                  disabled={closurePending}
+                  className="w-full font-sans text-sm px-3 py-2"
+                  style={inputStyle}
+                />
+              </div>
+            </div>
+            <input
+              type="text"
+              value={closureNote}
+              onChange={(e) => setClosureNote(e.target.value)}
+              placeholder="Motif (optionnel) — ex: Fermeture de Noël"
+              disabled={closurePending}
+              className="w-full font-sans text-sm px-3 py-2"
+              style={inputStyle}
+            />
+            <button
+              onClick={handleAddClosure}
+              disabled={closurePending || !closureStart || !closureEnd}
+              className="font-sans text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+              style={{
+                background: "var(--primary)",
+                color: "var(--primary-foreground)",
+              }}
+            >
+              {closurePending ? "En cours…" : "Ajouter une fermeture"}
+            </button>
+          </div>
         </div>
 
         <div>

@@ -27,6 +27,12 @@ interface OwnerData {
   assignedServicesByBarber: Record<string, string[]>;
   assignedBarbersByService: Record<string, string[]>;
   exceptionsByBarber: Record<string, { id: string; date: string }[]>;
+  shopClosures: {
+    id: string;
+    start_date: string;
+    end_date: string;
+    note: string | null;
+  }[];
 }
 
 interface Props {
@@ -63,6 +69,7 @@ export default function AdminTabs({
           assignedServicesByBarber={ownerData.assignedServicesByBarber}
           assignedBarbersByService={ownerData.assignedBarbersByService}
           exceptionsByBarber={ownerData.exceptionsByBarber}
+          shopClosures={ownerData.shopClosures}
         />
       )}
       {tab === "stats" && ownerData && <StatsSection />}

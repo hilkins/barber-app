@@ -6,6 +6,13 @@ import ServicesSection from "./ServicesSection";
 import LoyaltyRewardsSection from "./LoyaltyRewardsSection";
 import SettingsSection from "./SettingsSection";
 
+type ShopClosure = {
+  id: string;
+  start_date: string;
+  end_date: string;
+  note: string | null;
+};
+
 type Props = {
   salonId: string;
   barbers: any[];
@@ -16,6 +23,7 @@ type Props = {
   assignedServicesByBarber: Record<string, string[]>;
   assignedBarbersByService: Record<string, string[]>;
   exceptionsByBarber: Record<string, { id: string; date: string }[]>;
+  shopClosures: ShopClosure[];
 };
 
 const TABS = [
@@ -35,6 +43,7 @@ export default function ConfigurationSection({
   assignedServicesByBarber,
   assignedBarbersByService,
   exceptionsByBarber,
+  shopClosures,
 }: Props) {
   const [active, setActive] = useState("coiffeurs");
 
@@ -129,7 +138,11 @@ export default function ConfigurationSection({
         aria-labelledby="tab-parametres"
         hidden={active !== "parametres"}
       >
-        <SettingsSection salon={salon} />
+        <SettingsSection
+          salon={salon}
+          salonId={salonId}
+          shopClosures={shopClosures}
+        />
       </div>
     </div>
   );

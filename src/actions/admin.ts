@@ -187,6 +187,32 @@ export async function upsertLoyaltyReward(data: {
   return { success: true };
 }
 
+export async function addShopClosure(data: {
+  salonId: string;
+  startDate: string;
+  endDate: string;
+  note?: string;
+}) {
+  await requireRole("owner");
+  const admin = createAdminClient();
+  await admin.from("shop_closures").insert({
+    salon_id: data.salonId,
+    start_date: data.startDate,
+    end_date: data.endDate,
+    note: data.note ?? null,
+  });
+  revalidatePath("/admin");
+  return { success: true };
+}
+
+export async function deleteShopClosure(id: string) {
+  await requireRole("owner");
+  const admin = createAdminClient();
+  await admin.from("shop_closures").delete().eq("id", id);
+  revalidatePath("/admin");
+  return { success: true };
+}
+
 export async function deleteLoyaltyReward(id: string) {
   await requireRole("owner");
   const admin = createAdminClient();

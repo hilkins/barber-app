@@ -50,6 +50,7 @@ export default async function AdminDashboard({
       { data: allAvailabilities },
       { data: allBarberServices },
       { data: allExceptions },
+      { data: shopClosures },
     ] = await Promise.all([
       admin
         .from("loyalty_rewards")
@@ -66,6 +67,11 @@ export default async function AdminDashboard({
         .select("id, barber_id, date, unavailable_all_day")
         .eq("unavailable_all_day", true)
         .order("date"),
+      admin
+        .from("shop_closures")
+        .select("id, start_date, end_date, note")
+        .eq("salon_id", salonId)
+        .order("start_date"),
     ]);
 
     const availabilitiesByBarber: Record<string, any[]> = {};
@@ -144,6 +150,12 @@ export default async function AdminDashboard({
       assignedServicesByBarber,
       assignedBarbersByService,
       exceptionsByBarber,
+      shopClosures: (shopClosures ?? []) as {
+        id: string;
+        start_date: string;
+        end_date: string;
+        note: string | null;
+      }[],
     };
   }
 
