@@ -193,24 +193,18 @@ export default function BarbersSection({
             }}
           >
             <div className="flex items-center gap-2 min-w-0">
-              <span
-                className="flex-shrink-0 font-sans text-xs px-2 py-0.5"
-                style={
-                  b.is_active
-                    ? {
-                        background: "oklch(0.715 0.098 78 / 0.12)",
-                        color: "oklch(0.58 0.098 78)",
-                        borderRadius: "2px",
-                      }
-                    : {
-                        background: "var(--muted)",
-                        color: "var(--muted-foreground)",
-                        borderRadius: "2px",
-                      }
-                }
-              >
-                {b.is_active ? "Actif" : "Inactif"}
-              </span>
+              {!b.is_active && (
+                <span
+                  className="flex-shrink-0 font-sans text-xs px-2 py-0.5"
+                  style={{
+                    background: "var(--muted)",
+                    color: "var(--muted-foreground)",
+                    borderRadius: "2px",
+                  }}
+                >
+                  Inactif
+                </span>
+              )}
               <div
                 className="font-sans font-medium text-sm truncate flex-1 min-w-0"
                 style={{ color: "var(--foreground)" }}
