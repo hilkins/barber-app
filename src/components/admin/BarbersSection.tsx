@@ -202,9 +202,6 @@ export default function BarbersSection({
     startTransition(async () => {
       const result = await upsertBarber({
         id: b.id,
-        userId: b.user_id,
-        salonId: b.salon_id,
-        bio: b.bio ?? undefined,
         isActive: !b.is_active,
       });
       if (result.success) {

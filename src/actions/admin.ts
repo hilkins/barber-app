@@ -68,8 +68,8 @@ export async function inviteBarber(data: {
 }
 
 export async function upsertBarber(data: {
-  userId: string;
-  salonId: string;
+  userId?: string;
+  salonId?: string;
   bio?: string;
   photoUrl?: string;
   isActive?: boolean;
@@ -78,14 +78,11 @@ export async function upsertBarber(data: {
   await requireRole("owner");
   const admin = createAdminClient();
   if (data.id) {
-    await admin
-      .from("barbers")
-      .update({
-        bio: data.bio ?? null,
-        photo_url: data.photoUrl ?? null,
-        is_active: data.isActive ?? true,
-      })
-      .eq("id", data.id);
+    const patch: Record<string, unknown> = {};
+    if (data.bio !== undefined) patch.bio = data.bio || null;
+    if (data.photoUrl !== undefined) patch.photo_url = data.photoUrl || null;
+    if (data.isActive !== undefined) patch.is_active = data.isActive;
+    await admin.from("barbers").update(patch).eq("id", data.id);
   } else {
     await admin.from("barbers").insert({
       user_id: data.userId,
@@ -128,10 +125,10 @@ export async function upsertServiceCategory(data: {
   await requireRole("owner");
   const admin = createAdminClient();
   if (data.id) {
-    await admin
-      .from("service_categories")
-      .update({ name: data.name, sort_order: data.sortOrder ?? 0 })
-      .eq("id", data.id);
+    const patch: Record<string, unknown> = {};
+    if (data.name !== undefined) patch.name = data.name;
+    if (data.sortOrder !== undefined) patch.sort_order = data.sortOrder;
+    await admin.from("service_categories").update(patch).eq("id", data.id);
   } else {
     await admin.from("service_categories").insert({
       salon_id: data.salonId,
@@ -163,23 +160,31 @@ export async function upsertService(data: {
 }) {
   await requireRole("owner");
   const admin = createAdminClient();
-  const payload = {
-    salon_id: data.salonId,
-    name: data.name,
-    category_id: data.categoryId ?? null,
-    description: data.description ?? null,
-    duration_min: data.durationMin,
-    price_cents: data.priceCents,
-    is_active: data.isActive ?? true,
-  };
   if (data.id) {
-    await admin.from("services").update(payload).eq("id", data.id);
+    const patch: Record<string, unknown> = {};
+    if (data.name !== undefined) patch.name = data.name;
+    if (data.categoryId !== undefined)
+      patch.category_id = data.categoryId || null;
+    if (data.description !== undefined)
+      patch.description = data.description || null;
+    if (data.durationMin !== undefined) patch.duration_min = data.durationMin;
+    if (data.priceCents !== undefined) patch.price_cents = data.priceCents;
+    if (data.isActive !== undefined) patch.is_active = data.isActive;
+    await admin.from("services").update(patch).eq("id", data.id);
     revalidatePath("/admin");
     return { success: true, id: data.id };
   } else {
     const { data: inserted } = await admin
       .from("services")
-      .insert(payload)
+      .insert({
+        salon_id: data.salonId,
+        name: data.name,
+        category_id: data.categoryId ?? null,
+        description: data.description ?? null,
+        duration_min: data.durationMin,
+        price_cents: data.priceCents,
+        is_active: data.isActive ?? true,
+      })
       .select("id")
       .single();
     revalidatePath("/admin");
@@ -247,24 +252,29 @@ export async function deleteService(id: string) {
 }
 
 export async function upsertLoyaltyReward(data: {
-  salonId: string;
-  stampsRequired: number;
-  rewardDescription: string;
+  salonId?: string;
+  stampsRequired?: number;
+  rewardDescription?: string;
   isActive?: boolean;
   id?: string;
 }) {
   await requireRole("owner");
   const admin = createAdminClient();
-  const payload = {
-    salon_id: data.salonId,
-    stamps_required: data.stampsRequired,
-    reward_description: data.rewardDescription,
-    is_active: data.isActive ?? true,
-  };
   if (data.id) {
-    await admin.from("loyalty_rewards").update(payload).eq("id", data.id);
+    const patch: Record<string, unknown> = {};
+    if (data.stampsRequired !== undefined)
+      patch.stamps_required = data.stampsRequired;
+    if (data.rewardDescription !== undefined)
+      patch.reward_description = data.rewardDescription;
+    if (data.isActive !== undefined) patch.is_active = data.isActive;
+    await admin.from("loyalty_rewards").update(patch).eq("id", data.id);
   } else {
-    await admin.from("loyalty_rewards").insert(payload);
+    await admin.from("loyalty_rewards").insert({
+      salon_id: data.salonId,
+      stamps_required: data.stampsRequired,
+      reward_description: data.rewardDescription,
+      is_active: data.isActive ?? true,
+    });
   }
   revalidatePath("/admin");
   return { success: true };
