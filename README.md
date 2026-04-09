@@ -8,7 +8,7 @@ See **[HANDOVER.md](./HANDOVER.md)** for the full project documentation: archite
 
 ```bash
 pnpm install
-cp .env.example .env.local   # fill in Supabase + SumUp + Brevo keys
+cp .env.local.example .env.local   # fill in Supabase + SumUp + Brevo keys
 pnpm dev
 ```
 

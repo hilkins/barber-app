@@ -54,8 +54,8 @@ SUMUP_API_KEY=                  # Merchant API key from SumUp dashboard
 
 # Email (Brevo)
 BREVO_API_KEY=
-BREVO_SENDER_EMAIL=
-BREVO_SENDER_NAME=
+BREVO_EMAIL_SENDER=noreply@lesalon.fr
+BREVO_EMAIL_SENDER_NAME=Le Salon
 
 # Cron security
 CRON_SECRET=                    # Random secret, used by pg_cron to authenticate /api/cron/reminders
@@ -65,9 +65,9 @@ CRON_SECRET=                    # Random secret, used by pg_cron to authenticate
 
 ```env
 # SMS (omit to disable SMS entirely)
-SMS_PROVIDER=brevo              # brevo | console (console just logs to stdout)
-BREVO_SMS_API_KEY=
-BREVO_SMS_SENDER=
+# SMS_PROVIDER=brevo            # brevo | console (console just logs to stdout)
+# BREVO_SMS_API_KEY=
+# BREVO_SMS_SENDER=
 
 # Set to "console" in dev to avoid sending real emails
 # (not yet wired — Brevo client always sends; add a mock if needed)
