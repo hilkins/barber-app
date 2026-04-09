@@ -4,7 +4,7 @@ import { useTransition, useState } from "react";
 import { toast } from "sonner";
 import { upsertLoyaltyReward, deleteLoyaltyReward } from "@/actions/admin";
 import { Eye, EyeOff, Pencil } from "lucide-react";
-import Modal, { CardIconButton, DeleteIconButton } from "./Modal";
+import Modal, { AdminCard, CardIconButton, DeleteIconButton } from "./Modal";
 
 type Reward = {
   id: string;
@@ -36,12 +36,6 @@ const inputStyle = {
   color: "var(--foreground)",
   borderRadius: "2px",
   outline: "none",
-} as const;
-
-const cardStyle = {
-  background: "var(--card)",
-  border: "1px solid var(--border)",
-  borderRadius: "2px",
 } as const;
 
 function rewardToForm(r: Reward): FormState {
@@ -189,31 +183,12 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
             </p>
           )}
           {rewards.map((reward) => (
-            <div
+            <AdminCard
               key={reward.id}
-              className="px-4 py-3"
-              style={{ ...cardStyle, opacity: reward.is_active ? 1 : 0.5 }}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                {!reward.is_active && (
-                  <span
-                    className="flex-shrink-0 font-sans text-xs px-2 py-0.5"
-                    style={{
-                      background: "var(--muted)",
-                      color: "var(--muted-foreground)",
-                      borderRadius: "2px",
-                    }}
-                  >
-                    Inactif
-                  </span>
-                )}
-                <div
-                  className="font-sans font-medium text-sm truncate flex-1 min-w-0"
-                  style={{ color: "var(--foreground)" }}
-                >
-                  {reward.reward_description}
-                </div>
-                <div className="flex items-center gap-1 flex-shrink-0">
+              isActive={reward.is_active}
+              name={reward.reward_description}
+              actions={
+                <>
                   <CardIconButton
                     onClick={() => handleToggleActive(reward)}
                     disabled={isPending}
@@ -236,15 +211,16 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
                     onClick={() => setConfirmDeleteId(reward.id)}
                     disabled={isPending}
                   />
-                </div>
-              </div>
+                </>
+              }
+            >
               <div
                 className="font-sans text-xs mt-0.5"
                 style={{ color: "var(--muted-foreground)" }}
               >
                 {reward.stamps_required} tampons requis
               </div>
-            </div>
+            </AdminCard>
           ))}
         </div>
       </div>

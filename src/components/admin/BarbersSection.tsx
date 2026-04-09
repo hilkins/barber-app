@@ -17,7 +17,7 @@ import {
   deleteVacationRange,
 } from "@/actions/availability";
 import { CalendarDays, Eye, EyeOff, Pencil, Plane } from "lucide-react";
-import Modal, { CardIconButton, DeleteIconButton } from "./Modal";
+import Modal, { AdminCard, CardIconButton, DeleteIconButton } from "./Modal";
 
 type Barber = {
   id: string;
@@ -247,36 +247,12 @@ export default function BarbersSection({
           </p>
         )}
         {barbers.map((b) => (
-          <div
+          <AdminCard
             key={b.id}
-            className="px-4 py-3"
-            style={{
-              background: "var(--card)",
-              border: "1px solid var(--border)",
-              borderRadius: "2px",
-              opacity: b.is_active ? 1 : 0.5,
-            }}
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              {!b.is_active && (
-                <span
-                  className="flex-shrink-0 font-sans text-xs px-2 py-0.5"
-                  style={{
-                    background: "var(--muted)",
-                    color: "var(--muted-foreground)",
-                    borderRadius: "2px",
-                  }}
-                >
-                  Inactif
-                </span>
-              )}
-              <div
-                className="font-sans font-medium text-sm truncate flex-1 min-w-0"
-                style={{ color: "var(--foreground)" }}
-              >
-                {b.users?.full_name ?? "—"}
-              </div>
-              <div className="flex items-center gap-1 flex-shrink-0">
+            isActive={b.is_active}
+            name={b.users?.full_name ?? "—"}
+            actions={
+              <>
                 <CardIconButton
                   onClick={() => handleToggleBarberActive(b)}
                   disabled={isPending}
@@ -308,8 +284,9 @@ export default function BarbersSection({
                   onClick={() => setConfirmDeleteId(b.id)}
                   disabled={isPending}
                 />
-              </div>
-            </div>
+              </>
+            }
+          >
             {b.bio && (
               <div
                 className="font-sans text-xs mt-1 line-clamp-2"
@@ -335,7 +312,7 @@ export default function BarbersSection({
                 </div>
               );
             })()}
-          </div>
+          </AdminCard>
         ))}
       </div>
 

@@ -8,7 +8,7 @@ import {
   deleteService,
   setServiceBarbers,
 } from "@/actions/admin";
-import Modal, { CardIconButton, DeleteIconButton } from "./Modal";
+import Modal, { AdminCard, CardIconButton, DeleteIconButton } from "./Modal";
 
 // Default display order — categories not in this list appear after, alphabetically
 const CATEGORY_ORDER = [
@@ -66,12 +66,6 @@ const inputStyle = {
   color: "var(--foreground)",
   borderRadius: "2px",
   outline: "none",
-} as const;
-
-const cardStyle = {
-  background: "var(--card)",
-  border: "1px solid var(--border)",
-  borderRadius: "2px",
 } as const;
 
 function serviceToForm(s: Service): FormState {
@@ -307,34 +301,12 @@ export default function ServicesSection({
               {openCategory === cat && (
                 <div className="space-y-2">
                   {grouped[cat].map((service) => (
-                    <div
+                    <AdminCard
                       key={service.id}
-                      className="px-4 py-3"
-                      style={{
-                        ...cardStyle,
-                        opacity: service.is_active ? 1 : 0.5,
-                      }}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {!service.is_active && (
-                          <span
-                            className="flex-shrink-0 font-sans text-xs px-2 py-0.5"
-                            style={{
-                              background: "var(--muted)",
-                              color: "var(--muted-foreground)",
-                              borderRadius: "2px",
-                            }}
-                          >
-                            Inactif
-                          </span>
-                        )}
-                        <div
-                          className="font-sans font-medium text-sm truncate flex-1 min-w-0"
-                          style={{ color: "var(--foreground)" }}
-                        >
-                          {service.name}
-                        </div>
-                        <div className="flex items-center gap-1 flex-shrink-0">
+                      isActive={service.is_active}
+                      name={service.name}
+                      actions={
+                        <>
                           <CardIconButton
                             onClick={() => handleToggleActive(service)}
                             disabled={isPending}
@@ -357,8 +329,9 @@ export default function ServicesSection({
                             onClick={() => setConfirmDeleteId(service.id)}
                             disabled={isPending}
                           />
-                        </div>
-                      </div>
+                        </>
+                      }
+                    >
                       <div
                         className="font-sans text-xs mt-0.5"
                         style={{ color: "var(--muted-foreground)" }}
@@ -377,7 +350,7 @@ export default function ServicesSection({
                             Aucun coiffeur associé
                           </div>
                         )}
-                    </div>
+                    </AdminCard>
                   ))}
                 </div>
               )}

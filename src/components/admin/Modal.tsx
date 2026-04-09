@@ -1,6 +1,55 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 
+type AdminCardProps = {
+  isActive: boolean;
+  name: ReactNode;
+  actions: ReactNode;
+  children?: ReactNode;
+};
+
+export function AdminCard({
+  isActive,
+  name,
+  actions,
+  children,
+}: AdminCardProps) {
+  return (
+    <div
+      className="px-4 py-3"
+      style={{
+        background: "var(--card)",
+        border: "1px solid var(--border)",
+        borderRadius: "2px",
+        opacity: isActive ? 1 : 0.5,
+      }}
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        {!isActive && (
+          <span
+            className="flex-shrink-0 font-sans text-xs px-2 py-0.5"
+            style={{
+              background: "var(--muted)",
+              color: "var(--muted-foreground)",
+              borderRadius: "2px",
+            }}
+          >
+            Inactif
+          </span>
+        )}
+        <div
+          className="font-sans font-medium text-sm truncate flex-1 min-w-0"
+          style={{ color: "var(--foreground)" }}
+        >
+          {name}
+        </div>
+        <div className="flex items-center gap-1 flex-shrink-0">{actions}</div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export const cardActionButtonClass =
   "font-sans text-xs tracking-widest uppercase px-4 py-1.5 rounded-sm transition-opacity hover:opacity-80 disabled:opacity-50";
 
