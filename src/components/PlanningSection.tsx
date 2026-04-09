@@ -19,21 +19,9 @@ import {
 } from "@/components/calendar/utils";
 import type { Booking } from "@/components/calendar/types";
 
-const STATUS_ACCENT: Record<string, string> = {
-  pending: "#f59e0b",
-  confirmed: "#22c55e",
-  completed: "#94a3b8",
-  no_show: "#ef4444",
-  no_show_failed: "#f97316",
-  cancelled: "#94a3b8",
-};
-
 function TimeGridEvent({ calendarEvent }: { calendarEvent: any }) {
   const booking: Booking | undefined = calendarEvent._booking;
-  const accentColor =
-    booking?.services?.color ??
-    STATUS_ACCENT[booking?.status ?? "confirmed"] ??
-    STATUS_ACCENT.confirmed;
+  const serviceColor = booking?.services?.color;
   const name = booking ? clientName(booking) : calendarEvent.title;
   const serviceName = booking?.services?.name;
   const startTime = booking?.start_at
@@ -43,68 +31,72 @@ function TimeGridEvent({ calendarEvent }: { calendarEvent: any }) {
   return (
     <div
       style={{
-        display: "flex",
+        padding: "2px 5px",
         height: "100%",
         overflow: "hidden",
-        background: `${accentColor}18`,
+        boxSizing: "border-box",
       }}
     >
-      {/* Service / status color strip */}
       <div
         style={{
-          width: 3,
-          flexShrink: 0,
-          background: accentColor,
-          borderRadius: "2px 0 0 2px",
-        }}
-      />
-      <div
-        style={{
-          flex: 1,
-          padding: "2px 5px",
-          overflow: "hidden",
-          minWidth: 0,
+          display: "flex",
+          alignItems: "center",
+          gap: 4,
+          marginBottom: 1,
         }}
       >
         {startTime && (
-          <div
+          <span
             style={{
               fontSize: "0.6rem",
-              lineHeight: 1.2,
-              opacity: 0.6,
+              opacity: 0.65,
               fontVariantNumeric: "tabular-nums",
+              flexShrink: 0,
             }}
           >
             {startTime}
-          </div>
+          </span>
         )}
+        {serviceColor && (
+          <span
+            style={{
+              display: "inline-block",
+              width: 8,
+              height: 8,
+              borderRadius: "50%",
+              background: serviceColor,
+              border: "1.5px solid rgba(255,255,255,0.7)",
+              flexShrink: 0,
+            }}
+          />
+        )}
+      </div>
+      <div
+        style={{
+          fontSize: "0.7rem",
+          fontWeight: 600,
+          lineHeight: 1.35,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+        }}
+      >
+        {name}
+      </div>
+      {serviceName && (
         <div
           style={{
-            fontSize: "0.7rem",
-            fontWeight: 600,
-            lineHeight: 1.35,
+            fontSize: "0.65rem",
+            lineHeight: 1.3,
+            opacity: 0.7,
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
           }}
         >
-          {name}
+          {serviceName}
         </div>
-        {serviceName && (
-          <div
-            style={{
-              fontSize: "0.65rem",
-              lineHeight: 1.3,
-              opacity: 0.7,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {serviceName}
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }
@@ -213,21 +205,22 @@ export default function PlanningSection({
   const filterRef = useRef(filterBarberId);
   filterRef.current = filterBarberId;
 
-  const calendarsConfig = {
-    default: {
-      colorName: "default",
-      lightColors: {
-        main: "oklch(0.70 0.02 85)",
-        container: "oklch(0.97 0.005 85)",
-        onContainer: "oklch(0.20 0.01 85)",
-      },
-      darkColors: {
-        main: "oklch(0.55 0.02 85)",
-        container: "oklch(0.22 0.01 85)",
-        onContainer: "oklch(0.88 0.01 85)",
-      },
-    },
-  };
+  const calendarsConfig = Object.fromEntries(
+    barbers.map((b, i) => {
+      const palette = BARBER_PALETTE[i % BARBER_PALETTE.length];
+      return [
+        b.id,
+        {
+          colorName: b.id,
+          lightColors: {
+            main: palette.main,
+            container: palette.container,
+            onContainer: palette.onContainer,
+          },
+        },
+      ];
+    }),
+  );
 
   function updatePastOverlays() {
     if (!calendarWrapperRef.current) return;
@@ -283,7 +276,7 @@ export default function PlanningSection({
     );
     calendarRef.current.events.set(
       (data ?? []).map((b) =>
-        bookingToEvent(b as unknown as Booking, "default"),
+        bookingToEvent(b as unknown as Booking, b.barber_id),
       ),
     );
   }
