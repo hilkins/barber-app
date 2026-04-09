@@ -36,6 +36,9 @@ function TimeGridEvent({ calendarEvent }: { calendarEvent: any }) {
     STATUS_ACCENT.confirmed;
   const name = booking ? clientName(booking) : calendarEvent.title;
   const serviceName = booking?.services?.name;
+  const startTime = booking?.start_at
+    ? format(new Date(booking.start_at), "HH:mm")
+    : null;
 
   return (
     <div
@@ -43,9 +46,10 @@ function TimeGridEvent({ calendarEvent }: { calendarEvent: any }) {
         display: "flex",
         height: "100%",
         overflow: "hidden",
+        background: `${accentColor}18`,
       }}
     >
-      {/* Service color strip */}
+      {/* Service / status color strip */}
       <div
         style={{
           width: 3,
@@ -62,6 +66,18 @@ function TimeGridEvent({ calendarEvent }: { calendarEvent: any }) {
           minWidth: 0,
         }}
       >
+        {startTime && (
+          <div
+            style={{
+              fontSize: "0.6rem",
+              lineHeight: 1.2,
+              opacity: 0.6,
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {startTime}
+          </div>
+        )}
         <div
           style={{
             fontSize: "0.7rem",
