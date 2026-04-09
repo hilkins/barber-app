@@ -333,35 +333,40 @@ export default function ServicesSection({
                   .map((id) => services.find((s) => s.id === id))
                   .filter(Boolean) as Service[];
                 return (
-                  <SortableCategoryItem key={catId} id={catId}>
-                    <button
-                      onClick={() => toggleCategory(catId)}
-                      className="flex items-center gap-2 flex-1 text-left"
-                    >
-                      <span
-                        className="font-sans text-xs tracking-widest uppercase"
-                        style={{ color: "var(--muted-foreground)" }}
+                  <SortableCategoryItem
+                    key={catId}
+                    id={catId}
+                    header={
+                      <button
+                        onClick={() => toggleCategory(catId)}
+                        className="flex items-center gap-2 flex-1 text-left"
                       >
-                        {catName}
-                      </span>
-                      <span
-                        className="font-sans text-xs"
-                        style={{ color: "var(--muted-foreground)" }}
-                      >
-                        ({catServices.length})
-                      </span>
-                      <ChevronDown
-                        size={14}
-                        className="transition-transform"
-                        style={{
-                          color: "var(--muted-foreground)",
-                          transform:
-                            openCategory !== catId
-                              ? "rotate(-90deg)"
-                              : "rotate(0deg)",
-                        }}
-                      />
-                    </button>
+                        <span
+                          className="font-sans text-xs tracking-widest uppercase"
+                          style={{ color: "var(--muted-foreground)" }}
+                        >
+                          {catName}
+                        </span>
+                        <span
+                          className="font-sans text-xs"
+                          style={{ color: "var(--muted-foreground)" }}
+                        >
+                          ({catServices.length})
+                        </span>
+                        <ChevronDown
+                          size={14}
+                          className="transition-transform"
+                          style={{
+                            color: "var(--muted-foreground)",
+                            transform:
+                              openCategory !== catId
+                                ? "rotate(-90deg)"
+                                : "rotate(0deg)",
+                          }}
+                        />
+                      </button>
+                    }
+                  >
                     {openCategory === catId && (
                       <DndContext
                         sensors={sensors}
@@ -537,10 +542,12 @@ export default function ServicesSection({
 
 function SortableCategoryItem({
   id,
+  header,
   children,
 }: {
   id: string;
-  children: React.ReactNode;
+  header: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition } =
     useSortable({ id });
@@ -560,8 +567,9 @@ function SortableCategoryItem({
         >
           <GripVertical size={14} />
         </button>
-        {children}
+        {header}
       </div>
+      {children}
     </div>
   );
 }
