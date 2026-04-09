@@ -43,7 +43,7 @@
 - [x] Should have some way to add global vacation/closing period for the shop
 - [x] Editing a barber has an unstyled dedicated page instead of the in list edition
 - [x] Use a modal for configuration of list items
-- [ ] Display barber next vacations somewhere ?
+- [x] Display barber next vacations somewhere ?
 - [x] We should be able to add barber to some services directly from service add/edit modal
 - [x] need to be able to create a category.
 - [x] make categories collapsible in configuration
