@@ -7,34 +7,23 @@ import { fr } from "date-fns/locale";
 interface Service {
   id: string;
   name: string;
-  category: string | null;
+  category_name: string | null;
   description: string | null;
   duration_min: number;
   price_cents: number;
 }
 
-const CATEGORY_ORDER = [
-  "Cheveux",
-  "Formules",
-  "Barbe",
-  "Soins du visage",
-  "Locks",
-];
-
+// Preserves the sort order returned by the API (already sorted by category sort_order, then service sort_order)
 function groupByCategory(
   services: Service[],
 ): { cat: string; items: Service[] }[] {
-  const map: Record<string, Service[]> = {};
+  const map = new Map<string, Service[]>();
   for (const s of services) {
-    const cat = s.category ?? "Autres";
-    if (!map[cat]) map[cat] = [];
-    map[cat].push(s);
+    const cat = s.category_name ?? "Autres";
+    if (!map.has(cat)) map.set(cat, []);
+    map.get(cat)!.push(s);
   }
-  const ordered = [
-    ...CATEGORY_ORDER.filter((c) => map[c]),
-    ...Object.keys(map).filter((c) => !CATEGORY_ORDER.includes(c)),
-  ];
-  return ordered.map((cat) => ({ cat, items: map[cat] }));
+  return Array.from(map.entries()).map(([cat, items]) => ({ cat, items }));
 }
 interface Barber {
   id: string;
@@ -188,7 +177,8 @@ export default function SelectionStep({ salonId, onSelect }: Props) {
       .then((data: Service[]) => {
         setServices(data);
         // Open first category by default
-        const firstCat = data[0]?.category ?? (data.length ? "Autres" : null);
+        const firstCat =
+          data[0]?.category_name ?? (data.length ? "Autres" : null);
         setOpenCategory(firstCat);
         setLoadingServices(false);
       })
