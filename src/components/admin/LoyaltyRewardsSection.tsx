@@ -189,7 +189,11 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
             </p>
           )}
           {rewards.map((reward) => (
-            <div key={reward.id} className="px-4 py-3" style={cardStyle}>
+            <div
+              key={reward.id}
+              className="px-4 py-3"
+              style={{ ...cardStyle, opacity: reward.is_active ? 1 : 0.5 }}
+            >
               <div className="flex items-center gap-2 min-w-0">
                 {!reward.is_active && (
                   <span

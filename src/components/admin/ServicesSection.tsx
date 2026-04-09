@@ -310,7 +310,10 @@ export default function ServicesSection({
                     <div
                       key={service.id}
                       className="px-4 py-3"
-                      style={cardStyle}
+                      style={{
+                        ...cardStyle,
+                        opacity: service.is_active ? 1 : 0.5,
+                      }}
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {!service.is_active && (

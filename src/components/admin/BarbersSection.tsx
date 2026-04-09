@@ -254,6 +254,7 @@ export default function BarbersSection({
               background: "var(--card)",
               border: "1px solid var(--border)",
               borderRadius: "2px",
+              opacity: b.is_active ? 1 : 0.5,
             }}
           >
             <div className="flex items-center gap-2 min-w-0">
