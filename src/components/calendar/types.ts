@@ -7,5 +7,10 @@ export type Booking = {
   barber_id: string;
   users: { full_name: string | null; email: string } | null;
   barbers: { id: string; users: { full_name: string | null } | null } | null;
-  services: { name: string; price_cents: number } | null;
+  services: {
+    id: string;
+    name: string;
+    price_cents: number;
+    color: string | null;
+  } | null;
 };

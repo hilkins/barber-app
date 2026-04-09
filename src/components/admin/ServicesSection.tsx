@@ -37,6 +37,7 @@ type Service = {
   duration_min: number;
   price_cents: number;
   is_active: boolean;
+  color: string | null;
 };
 
 type Barber = {
@@ -60,6 +61,7 @@ type FormState = {
   durationMin: string;
   priceEuros: string;
   isActive: boolean;
+  color: string;
 };
 
 const defaultForm: FormState = {
@@ -69,6 +71,7 @@ const defaultForm: FormState = {
   durationMin: "",
   priceEuros: "",
   isActive: true,
+  color: "",
 };
 
 const inputStyle = {
@@ -87,6 +90,7 @@ function serviceToForm(s: Service): FormState {
     durationMin: String(s.duration_min),
     priceEuros: s.price_cents === 0 ? "0" : (s.price_cents / 100).toFixed(2),
     isActive: s.is_active,
+    color: s.color ?? "",
   };
 }
 
@@ -145,6 +149,7 @@ export default function ServicesSection({
         durationMin,
         priceCents: Math.round(priceEuros * 100),
         isActive: form.isActive,
+        color: form.color || null,
       });
       if (result.success) {
         if (selectedBarberIds.length > 0 && result.id) {
@@ -180,6 +185,7 @@ export default function ServicesSection({
           durationMin,
           priceCents: Math.round(priceEuros * 100),
           isActive: form.isActive,
+          color: form.color || null,
         }),
         setServiceBarbers(editingService.id, selectedBarberIds),
       ]);
@@ -386,6 +392,7 @@ export default function ServicesSection({
                                 <AdminCard
                                   isActive={service.is_active}
                                   name={service.name}
+                                  colorDot={service.color ?? undefined}
                                   actions={
                                     <>
                                       <CardIconButton
@@ -697,11 +704,11 @@ function ServiceForm({
           style={inputStyle}
         />
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
           <label
             htmlFor="svc-duration"
-            className="block font-sans text-xs tracking-widest uppercase mb-1"
+            className="block font-sans text-xs tracking-widests uppercase mb-1"
             style={{ color: "var(--muted-foreground)" }}
           >
             Durée (min)
@@ -738,6 +745,41 @@ function ServiceForm({
             className="w-full font-sans text-sm px-3 py-2"
             style={inputStyle}
           />
+        </div>
+        <div>
+          <label
+            htmlFor="svc-color"
+            className="block font-sans text-xs tracking-widest uppercase mb-1"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            Couleur planning
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              id="svc-color"
+              type="color"
+              value={form.color || "#888888"}
+              onChange={(e) => onChange("color", e.target.value)}
+              disabled={isPending}
+              className="h-9 w-12 rounded-sm cursor-pointer disabled:opacity-50"
+              style={{
+                border: "1px solid var(--border)",
+                background: "none",
+                padding: "2px",
+              }}
+            />
+            {form.color && (
+              <button
+                type="button"
+                onClick={() => onChange("color", "")}
+                disabled={isPending}
+                className="font-sans text-xs transition-opacity hover:opacity-70"
+                style={{ color: "var(--muted-foreground)" }}
+              >
+                Effacer
+              </button>
+            )}
+          </div>
         </div>
       </div>
       {barbers.length > 0 && (

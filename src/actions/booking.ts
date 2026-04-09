@@ -315,7 +315,7 @@ export async function getWeekBookings(weekStartStr: string, barberId?: string) {
   const base = admin
     .from("bookings")
     .select(
-      "id, start_at, end_at, status, guest_email, barber_id, users!client_id(full_name, email), barbers(id, users(full_name)), services(name, price_cents)",
+      "id, start_at, end_at, status, guest_email, barber_id, users!client_id(full_name, email), barbers(id, users(full_name)), services(id, name, price_cents, color)",
     )
     .gte("start_at", weekStart.toISOString())
     .lt("start_at", weekEnd.toISOString())

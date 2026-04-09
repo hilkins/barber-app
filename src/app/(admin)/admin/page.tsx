@@ -39,7 +39,7 @@ export default async function AdminDashboard({
       admin
         .from("services")
         .select(
-          "id, name, category_id, description, duration_min, price_cents, is_active, sort_order",
+          "id, name, category_id, description, duration_min, price_cents, is_active, sort_order, color",
         )
         .eq("salon_id", salonId)
         .order("sort_order")

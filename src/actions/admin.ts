@@ -149,13 +149,14 @@ export async function deleteServiceCategory(id: string) {
 }
 
 export async function upsertService(data: {
-  salonId: string;
-  name: string;
+  salonId?: string;
+  name?: string;
   categoryId?: string;
   description?: string;
-  durationMin: number;
-  priceCents: number;
+  durationMin?: number;
+  priceCents?: number;
   isActive?: boolean;
+  color?: string | null;
   id?: string;
 }) {
   await requireRole("owner");
@@ -168,6 +169,7 @@ export async function upsertService(data: {
     if (data.description !== undefined)
       patch.description = data.description || null;
     if (data.durationMin !== undefined) patch.duration_min = data.durationMin;
+    if (data.color !== undefined) patch.color = data.color || null;
     if (data.priceCents !== undefined) patch.price_cents = data.priceCents;
     if (data.isActive !== undefined) patch.is_active = data.isActive;
     await admin.from("services").update(patch).eq("id", data.id);
@@ -184,6 +186,7 @@ export async function upsertService(data: {
         duration_min: data.durationMin,
         price_cents: data.priceCents,
         is_active: data.isActive ?? true,
+        color: data.color ?? null,
       })
       .select("id")
       .single();

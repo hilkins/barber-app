@@ -6,6 +6,7 @@ type AdminCardProps = {
   name: ReactNode;
   actions: ReactNode;
   children?: ReactNode;
+  colorDot?: string;
 };
 
 export function AdminCard({
@@ -13,6 +14,7 @@ export function AdminCard({
   name,
   actions,
   children,
+  colorDot,
 }: AdminCardProps) {
   return (
     <div
@@ -36,6 +38,12 @@ export function AdminCard({
           >
             Inactif
           </span>
+        )}
+        {colorDot && (
+          <span
+            className="flex-shrink-0 w-2.5 h-2.5 rounded-full"
+            style={{ background: colorDot }}
+          />
         )}
         <div
           className="font-sans font-medium text-sm truncate flex-1 min-w-0"

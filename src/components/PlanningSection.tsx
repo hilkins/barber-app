@@ -12,8 +12,81 @@ import { toast } from "sonner";
 import { getWeekBookings } from "@/actions/booking";
 import { createAdminBooking, getBarberDayBookings } from "@/actions/admin";
 import BookingModal from "@/components/calendar/BookingModal";
-import { currentMondayStr, bookingToEvent } from "@/components/calendar/utils";
+import {
+  currentMondayStr,
+  bookingToEvent,
+  clientName,
+} from "@/components/calendar/utils";
 import type { Booking } from "@/components/calendar/types";
+
+function TimeGridEvent({ calendarEvent }: { calendarEvent: any }) {
+  const booking: Booking | undefined = calendarEvent._booking;
+  const color = booking?.services?.color;
+  const name = booking ? clientName(booking) : calendarEvent.title;
+  const serviceName = booking?.services?.name;
+  const icon =
+    booking?.status === "completed"
+      ? "✓ "
+      : booking?.status === "no_show" || booking?.status === "no_show_failed"
+        ? "✕ "
+        : "";
+
+  return (
+    <div
+      style={{
+        position: "relative",
+        padding: "2px 6px",
+        height: "100%",
+        overflow: "hidden",
+        boxSizing: "border-box",
+      }}
+    >
+      {color && (
+        <span
+          style={{
+            position: "absolute",
+            top: 4,
+            right: 4,
+            width: 8,
+            height: 8,
+            borderRadius: "50%",
+            background: color,
+            border: "1.5px solid rgba(255,255,255,0.6)",
+            flexShrink: 0,
+          }}
+        />
+      )}
+      <div
+        style={{
+          fontSize: "0.7rem",
+          fontWeight: 600,
+          lineHeight: 1.3,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          paddingRight: color ? 14 : 0,
+        }}
+      >
+        {icon}
+        {name}
+      </div>
+      {serviceName && (
+        <div
+          style={{
+            fontSize: "0.65rem",
+            lineHeight: 1.3,
+            opacity: 0.75,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {serviceName}
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface ClientResult {
   id: string;
@@ -420,7 +493,10 @@ export default function PlanningSection({
         </div>
       )}
 
-      <ScheduleXCalendar calendarApp={calendarApp} />
+      <ScheduleXCalendar
+        calendarApp={calendarApp}
+        customComponents={{ timeGridEvent: TimeGridEvent }}
+      />
 
       {selectedBooking && (
         <BookingModal
