@@ -204,6 +204,7 @@ export default function BarbersSection({
         id: b.id,
         userId: b.user_id,
         salonId: b.salon_id,
+        bio: b.bio ?? undefined,
         isActive: !b.is_active,
       });
       if (result.success) {
