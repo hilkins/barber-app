@@ -325,7 +325,7 @@ export default function BarbersSection({
               return (
                 <div
                   className="font-sans text-xs mt-1 flex items-center gap-1"
-                  style={{ color: "var(--muted-foreground)" }}
+                  style={{ color: "oklch(0.75 0.15 85)" }}
                 >
                   <Plane size={11} />
                   {ranges
