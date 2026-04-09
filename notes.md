@@ -54,3 +54,4 @@
 
 - [ ] Display shop products as well. Could integrate simple ERP features ?
 - [ ] Check how to tackle RGPD constraints regarding user data.
+- [ ] Rating system. Send email ato rate after appointment. Add rating/comment moderation. They must be approved by the barber shop. Potentially later, auto-flag comment withw curse word etc.
