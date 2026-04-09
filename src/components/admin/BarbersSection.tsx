@@ -66,6 +66,54 @@ type AddFormState = {
 
 const defaultAddForm: AddFormState = { name: "", email: "", bio: "" };
 
+function getUpcomingVacations(
+  exceptions: { id: string; date: string }[],
+): { start: Date; end: Date }[] {
+  if (!exceptions.length) return [];
+  const today = new Date().toISOString().substring(0, 10);
+  const upcoming = exceptions
+    .map((e) => e.date)
+    .filter((d) => d >= today)
+    .sort();
+  if (!upcoming.length) return [];
+
+  const ranges: { start: Date; end: Date }[] = [];
+  let rangeStart = upcoming[0];
+  let rangeEnd = upcoming[0];
+  for (let i = 1; i < upcoming.length; i++) {
+    const prev = new Date(rangeEnd + "T00:00:00Z");
+    const curr = new Date(upcoming[i] + "T00:00:00Z");
+    if ((curr.getTime() - prev.getTime()) / 86_400_000 === 1) {
+      rangeEnd = upcoming[i];
+    } else {
+      ranges.push({
+        start: new Date(rangeStart + "T00:00:00Z"),
+        end: new Date(rangeEnd + "T00:00:00Z"),
+      });
+      rangeStart = upcoming[i];
+      rangeEnd = upcoming[i];
+    }
+  }
+  ranges.push({
+    start: new Date(rangeStart + "T00:00:00Z"),
+    end: new Date(rangeEnd + "T00:00:00Z"),
+  });
+  return ranges;
+}
+
+function formatVacationRange(start: Date, end: Date): string {
+  const sameMonth =
+    start.getUTCMonth() === end.getUTCMonth() &&
+    start.getUTCFullYear() === end.getUTCFullYear();
+  if (start.getTime() === end.getTime()) {
+    return format(start, "d MMM", { locale: fr });
+  }
+  if (sameMonth) {
+    return `${format(start, "d", { locale: fr })}–${format(end, "d MMM", { locale: fr })}`;
+  }
+  return `${format(start, "d MMM", { locale: fr })}–${format(end, "d MMM", { locale: fr })}`;
+}
+
 const DAYS_FR = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 const DAYS_FULL = [
   "Dimanche",
@@ -269,6 +317,23 @@ export default function BarbersSection({
                 {b.bio}
               </div>
             )}
+            {(() => {
+              const ranges = getUpcomingVacations(
+                exceptionsByBarber[b.id] ?? [],
+              ).slice(0, 2);
+              if (!ranges.length) return null;
+              return (
+                <div
+                  className="font-sans text-xs mt-1 flex items-center gap-1"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  <Plane size={11} />
+                  {ranges
+                    .map((r) => formatVacationRange(r.start, r.end))
+                    .join(" · ")}
+                </div>
+              );
+            })()}
           </div>
         ))}
       </div>
