@@ -205,20 +205,28 @@ export default function PlanningSection({
   const filterRef = useRef(filterBarberId);
   filterRef.current = filterBarberId;
 
+  const STATUS_KEYS = [
+    "pending",
+    "confirmed",
+    "completed",
+    "no_show",
+    "no_show_failed",
+  ];
+
   const calendarsConfig = Object.fromEntries(
-    barbers.map((b, i) => {
+    barbers.flatMap((b, i) => {
       const palette = BARBER_PALETTE[i % BARBER_PALETTE.length];
-      return [
-        b.id,
+      return STATUS_KEYS.map((status) => [
+        `${b.id}_${status}`,
         {
-          colorName: b.id,
+          colorName: `${b.id}_${status}`,
           lightColors: {
             main: palette.main,
             container: palette.container,
             onContainer: palette.onContainer,
           },
         },
-      ];
+      ]);
     }),
   );
 
@@ -275,9 +283,13 @@ export default function PlanningSection({
       filterRef.current || undefined,
     );
     calendarRef.current.events.set(
-      (data ?? []).map((b) =>
-        bookingToEvent(b as unknown as Booking, b.barber_id),
-      ),
+      (data ?? []).map((b) => {
+        const booking = b as unknown as Booking;
+        const status = STATUS_KEYS.includes(booking.status)
+          ? booking.status
+          : "confirmed";
+        return bookingToEvent(booking, `${booking.barber_id}_${status}`);
+      }),
     );
   }
 
