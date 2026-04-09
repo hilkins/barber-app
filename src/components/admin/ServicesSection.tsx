@@ -2,11 +2,28 @@
 
 import { useTransition, useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown, Eye, EyeOff, Pencil } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, GripVertical, Pencil } from "lucide-react";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import {
   upsertService,
   deleteService,
   setServiceBarbers,
+  reorderCategories,
+  reorderServices,
 } from "@/actions/admin";
 import Modal, { AdminCard, CardIconButton, DeleteIconButton } from "./Modal";
 
@@ -211,24 +228,66 @@ export default function ServicesSection({
     });
   }
 
-  // Group by category using DB sort_order; uncategorised last
+  const sensors = useSensors(useSensor(PointerSensor));
+
+  // Group services by category
   const grouped: Record<string, Service[]> = {};
   for (const s of services) {
     const catId = s.category_id ?? "__uncategorised__";
     if (!grouped[catId]) grouped[catId] = [];
     grouped[catId].push(s);
   }
-  const orderedCategoryIds = [
+
+  const initialCategoryIds = [
     ...categories.map((c) => c.id).filter((id) => grouped[id]),
     ...(grouped["__uncategorised__"] ? ["__uncategorised__"] : []),
   ];
 
+  const [categoryOrder, setCategoryOrder] =
+    useState<string[]>(initialCategoryIds);
+
+  const [serviceOrder, setServiceOrder] = useState<Record<string, string[]>>(
+    () => {
+      const init: Record<string, string[]> = {};
+      for (const catId of initialCategoryIds) {
+        init[catId] = (grouped[catId] ?? []).map((s) => s.id);
+      }
+      return init;
+    },
+  );
+
   const [openCategory, setOpenCategory] = useState<string | null>(
-    orderedCategoryIds[0] ?? null,
+    initialCategoryIds[0] ?? null,
   );
 
   function toggleCategory(cat: string) {
     setOpenCategory((prev) => (prev === cat ? null : cat));
+  }
+
+  function handleCategoryDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = categoryOrder.indexOf(String(active.id));
+    const newIndex = categoryOrder.indexOf(String(over.id));
+    const next = arrayMove(categoryOrder, oldIndex, newIndex);
+    setCategoryOrder(next);
+    startTransition(async () => {
+      const realIds = next.filter((id) => id !== "__uncategorised__");
+      await reorderCategories(realIds);
+    });
+  }
+
+  function handleServiceDragEnd(catId: string, event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const current = serviceOrder[catId] ?? [];
+    const oldIndex = current.indexOf(String(active.id));
+    const newIndex = current.indexOf(String(over.id));
+    const next = arrayMove(current, oldIndex, newIndex);
+    setServiceOrder((prev) => ({ ...prev, [catId]: next }));
+    startTransition(async () => {
+      await reorderServices(next);
+    });
   }
 
   return (
@@ -255,104 +314,140 @@ export default function ServicesSection({
         </div>
         <div className="gold-rule mb-8" />
 
-        <div className="space-y-8">
-          {orderedCategoryIds.map((catId) => {
-            const catName =
-              catId === "__uncategorised__"
-                ? "Autres"
-                : (categories.find((c) => c.id === catId)?.name ?? catId);
-            return (
-              <div key={catId}>
-                <button
-                  onClick={() => toggleCategory(catId)}
-                  className="flex items-center gap-2 w-full text-left mb-3 group"
-                >
-                  <span
-                    className="font-sans text-xs tracking-widest uppercase"
-                    style={{ color: "var(--muted-foreground)" }}
-                  >
-                    {catName}
-                  </span>
-                  <span
-                    className="font-sans text-xs"
-                    style={{ color: "var(--muted-foreground)" }}
-                  >
-                    ({grouped[catId].length})
-                  </span>
-                  <ChevronDown
-                    size={14}
-                    className="transition-transform"
-                    style={{
-                      color: "var(--muted-foreground)",
-                      transform:
-                        openCategory !== catId
-                          ? "rotate(-90deg)"
-                          : "rotate(0deg)",
-                    }}
-                  />
-                </button>
-                {openCategory === catId && (
-                  <div className="space-y-2">
-                    {grouped[catId].map((service) => (
-                      <AdminCard
-                        key={service.id}
-                        isActive={service.is_active}
-                        name={service.name}
-                        actions={
-                          <>
-                            <CardIconButton
-                              onClick={() => handleToggleActive(service)}
-                              disabled={isPending}
-                              title={
-                                service.is_active ? "Désactiver" : "Activer"
-                              }
-                            >
-                              {service.is_active ? (
-                                <EyeOff size={14} />
-                              ) : (
-                                <Eye size={14} />
-                              )}
-                            </CardIconButton>
-                            <CardIconButton
-                              onClick={() => openEdit(service)}
-                              disabled={isPending}
-                              title="Modifier"
-                            >
-                              <Pencil size={14} />
-                            </CardIconButton>
-                            <DeleteIconButton
-                              onClick={() => setConfirmDeleteId(service.id)}
-                              disabled={isPending}
-                            />
-                          </>
-                        }
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleCategoryDragEnd}
+        >
+          <SortableContext
+            items={categoryOrder}
+            strategy={verticalListSortingStrategy}
+          >
+            <div className="space-y-8">
+              {categoryOrder.map((catId) => {
+                const catName =
+                  catId === "__uncategorised__"
+                    ? "Autres"
+                    : (categories.find((c) => c.id === catId)?.name ?? catId);
+                const catServices = (serviceOrder[catId] ?? [])
+                  .map((id) => services.find((s) => s.id === id))
+                  .filter(Boolean) as Service[];
+                return (
+                  <SortableCategoryItem key={catId} id={catId}>
+                    <button
+                      onClick={() => toggleCategory(catId)}
+                      className="flex items-center gap-2 flex-1 text-left"
+                    >
+                      <span
+                        className="font-sans text-xs tracking-widest uppercase"
+                        style={{ color: "var(--muted-foreground)" }}
                       >
-                        <div
-                          className="font-sans text-xs mt-0.5"
-                          style={{ color: "var(--muted-foreground)" }}
+                        {catName}
+                      </span>
+                      <span
+                        className="font-sans text-xs"
+                        style={{ color: "var(--muted-foreground)" }}
+                      >
+                        ({catServices.length})
+                      </span>
+                      <ChevronDown
+                        size={14}
+                        className="transition-transform"
+                        style={{
+                          color: "var(--muted-foreground)",
+                          transform:
+                            openCategory !== catId
+                              ? "rotate(-90deg)"
+                              : "rotate(0deg)",
+                        }}
+                      />
+                    </button>
+                    {openCategory === catId && (
+                      <DndContext
+                        sensors={sensors}
+                        collisionDetection={closestCenter}
+                        onDragEnd={(e) => handleServiceDragEnd(catId, e)}
+                      >
+                        <SortableContext
+                          items={serviceOrder[catId] ?? []}
+                          strategy={verticalListSortingStrategy}
                         >
-                          {service.duration_min} min ·{" "}
-                          {service.price_cents === 0
-                            ? "Sur devis"
-                            : `${(service.price_cents / 100).toFixed(2)} €`}
-                        </div>
-                        {service.is_active &&
-                          !assignedBarbersByService[service.id]?.length && (
-                            <div
-                              className="font-sans text-xs mt-0.5"
-                              style={{ color: "var(--destructive)" }}
-                            >
-                              Aucun coiffeur associé
-                            </div>
-                          )}
-                      </AdminCard>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                          <div className="space-y-2 mt-3">
+                            {catServices.map((service) => (
+                              <SortableServiceItem
+                                key={service.id}
+                                id={service.id}
+                              >
+                                <AdminCard
+                                  isActive={service.is_active}
+                                  name={service.name}
+                                  actions={
+                                    <>
+                                      <CardIconButton
+                                        onClick={() =>
+                                          handleToggleActive(service)
+                                        }
+                                        disabled={isPending}
+                                        title={
+                                          service.is_active
+                                            ? "Désactiver"
+                                            : "Activer"
+                                        }
+                                      >
+                                        {service.is_active ? (
+                                          <EyeOff size={14} />
+                                        ) : (
+                                          <Eye size={14} />
+                                        )}
+                                      </CardIconButton>
+                                      <CardIconButton
+                                        onClick={() => openEdit(service)}
+                                        disabled={isPending}
+                                        title="Modifier"
+                                      >
+                                        <Pencil size={14} />
+                                      </CardIconButton>
+                                      <DeleteIconButton
+                                        onClick={() =>
+                                          setConfirmDeleteId(service.id)
+                                        }
+                                        disabled={isPending}
+                                      />
+                                    </>
+                                  }
+                                >
+                                  <div
+                                    className="font-sans text-xs mt-0.5"
+                                    style={{ color: "var(--muted-foreground)" }}
+                                  >
+                                    {service.duration_min} min ·{" "}
+                                    {service.price_cents === 0
+                                      ? "Sur devis"
+                                      : `${(service.price_cents / 100).toFixed(2)} €`}
+                                  </div>
+                                  {service.is_active &&
+                                    !assignedBarbersByService[service.id]
+                                      ?.length && (
+                                      <div
+                                        className="font-sans text-xs mt-0.5"
+                                        style={{ color: "var(--destructive)" }}
+                                      >
+                                        Aucun coiffeur associé
+                                      </div>
+                                    )}
+                                </AdminCard>
+                              </SortableServiceItem>
+                            ))}
+                          </div>
+                        </SortableContext>
+                      </DndContext>
+                    )}
+                  </SortableCategoryItem>
+                );
+              })}
+            </div>
+          </SortableContext>
+        </DndContext>
       </div>
 
       {/* Add modal */}
@@ -437,6 +532,67 @@ export default function ServicesSection({
         </div>
       </Modal>
     </>
+  );
+}
+
+function SortableCategoryItem({
+  id,
+  children,
+}: {
+  id: string;
+  children: React.ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+    >
+      <div className="flex items-center gap-2 mb-3">
+        <button
+          {...attributes}
+          {...listeners}
+          className="flex-shrink-0 cursor-grab active:cursor-grabbing touch-none"
+          style={{ color: "var(--muted-foreground)", lineHeight: 0 }}
+          aria-label="Réordonner"
+          tabIndex={-1}
+        >
+          <GripVertical size={14} />
+        </button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function SortableServiceItem({
+  id,
+  children,
+}: {
+  id: string;
+  children: React.ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className="flex items-stretch gap-1"
+    >
+      <button
+        {...attributes}
+        {...listeners}
+        className="flex-shrink-0 flex items-center cursor-grab active:cursor-grabbing touch-none px-1"
+        style={{ color: "var(--muted-foreground)" }}
+        aria-label="Réordonner"
+        tabIndex={-1}
+      >
+        <GripVertical size={14} />
+      </button>
+      <div className="flex-1 min-w-0">{children}</div>
+    </div>
   );
 }
 

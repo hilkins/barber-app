@@ -5,10 +5,26 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
 import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
   inviteBarber,
   upsertBarber,
   deleteBarber,
   setBarberServices,
+  reorderBarbers,
 } from "@/actions/admin";
 import {
   upsertAvailability,
@@ -16,7 +32,14 @@ import {
   addVacationPeriod,
   deleteVacationRange,
 } from "@/actions/availability";
-import { CalendarDays, Eye, EyeOff, Pencil, Plane } from "lucide-react";
+import {
+  CalendarDays,
+  Eye,
+  EyeOff,
+  GripVertical,
+  Pencil,
+  Plane,
+} from "lucide-react";
 import Modal, { AdminCard, CardIconButton, DeleteIconButton } from "./Modal";
 
 type Barber = {
@@ -154,6 +177,22 @@ export default function BarbersSection({
   const [addForm, setAddForm] = useState<AddFormState>(defaultAddForm);
   const [modal, setModal] = useState<BarberModal>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [barberOrder, setBarberOrder] = useState<string[]>(() =>
+    barbers.map((b) => b.id),
+  );
+  const sensors = useSensors(useSensor(PointerSensor));
+
+  function handleBarberDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = barberOrder.indexOf(String(active.id));
+    const newIndex = barberOrder.indexOf(String(over.id));
+    const next = arrayMove(barberOrder, oldIndex, newIndex);
+    setBarberOrder(next);
+    startTransition(async () => {
+      await reorderBarbers(next);
+    });
+  }
 
   function handleAddFormChange(field: keyof AddFormState, value: string) {
     setAddForm((prev) => ({ ...prev, [field]: value }));
@@ -237,84 +276,110 @@ export default function BarbersSection({
       </div>
       <div className="gold-rule mb-8" />
 
-      <div className="space-y-3">
-        {barbers.length === 0 && (
-          <p
-            className="font-sans text-sm"
-            style={{ color: "var(--muted-foreground)" }}
-          >
-            Aucun coiffeur pour l'instant.
-          </p>
-        )}
-        {barbers.map((b) => (
-          <AdminCard
-            key={b.id}
-            isActive={b.is_active}
-            name={b.users?.full_name ?? "—"}
-            actions={
-              <>
-                <CardIconButton
-                  onClick={() => handleToggleBarberActive(b)}
-                  disabled={isPending}
-                  title={b.is_active ? "Désactiver" : "Activer"}
-                >
-                  {b.is_active ? <EyeOff size={14} /> : <Eye size={14} />}
-                </CardIconButton>
-                <CardIconButton
-                  onClick={() =>
-                    setModal({ type: "availability", barberId: b.id })
-                  }
-                  title="Disponibilités"
-                >
-                  <CalendarDays size={14} />
-                </CardIconButton>
-                <CardIconButton
-                  onClick={() => setModal({ type: "vacation", barberId: b.id })}
-                  title="Congés"
-                >
-                  <Plane size={14} />
-                </CardIconButton>
-                <CardIconButton
-                  onClick={() => setModal({ type: "edit", barberId: b.id })}
-                  title="Modifier"
-                >
-                  <Pencil size={14} />
-                </CardIconButton>
-                <DeleteIconButton
-                  onClick={() => setConfirmDeleteId(b.id)}
-                  disabled={isPending}
-                />
-              </>
-            }
-          >
-            {b.bio && (
-              <div
-                className="font-sans text-xs mt-1 line-clamp-2"
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleBarberDragEnd}
+      >
+        <SortableContext
+          items={barberOrder}
+          strategy={verticalListSortingStrategy}
+        >
+          <div className="space-y-3">
+            {barbers.length === 0 && (
+              <p
+                className="font-sans text-sm"
                 style={{ color: "var(--muted-foreground)" }}
               >
-                {b.bio}
-              </div>
+                Aucun coiffeur pour l'instant.
+              </p>
             )}
-            {(() => {
-              const ranges = getUpcomingVacations(
-                exceptionsByBarber[b.id] ?? [],
-              ).slice(0, 2);
-              if (!ranges.length) return null;
-              return (
-                <div
-                  className="font-sans text-xs mt-1 flex items-center gap-1"
-                  style={{ color: "oklch(0.75 0.15 85)" }}
-                >
-                  <Plane size={11} />
-                  {ranges
-                    .map((r) => formatVacationRange(r.start, r.end))
-                    .join(" · ")}
-                </div>
-              );
-            })()}
-          </AdminCard>
-        ))}
-      </div>
+            {barberOrder
+              .map((id) => barbers.find((b) => b.id === id))
+              .filter(Boolean)
+              .map((b) => (
+                <SortableBarberItem key={b!.id} id={b!.id}>
+                  <AdminCard
+                    isActive={b!.is_active}
+                    name={b!.users?.full_name ?? "—"}
+                    actions={
+                      <>
+                        <CardIconButton
+                          onClick={() => handleToggleBarberActive(b!)}
+                          disabled={isPending}
+                          title={b!.is_active ? "Désactiver" : "Activer"}
+                        >
+                          {b!.is_active ? (
+                            <EyeOff size={14} />
+                          ) : (
+                            <Eye size={14} />
+                          )}
+                        </CardIconButton>
+                        <CardIconButton
+                          onClick={() =>
+                            setModal({
+                              type: "availability",
+                              barberId: b!.id,
+                            })
+                          }
+                          title="Disponibilités"
+                        >
+                          <CalendarDays size={14} />
+                        </CardIconButton>
+                        <CardIconButton
+                          onClick={() =>
+                            setModal({ type: "vacation", barberId: b!.id })
+                          }
+                          title="Congés"
+                        >
+                          <Plane size={14} />
+                        </CardIconButton>
+                        <CardIconButton
+                          onClick={() =>
+                            setModal({ type: "edit", barberId: b!.id })
+                          }
+                          title="Modifier"
+                        >
+                          <Pencil size={14} />
+                        </CardIconButton>
+                        <DeleteIconButton
+                          onClick={() => setConfirmDeleteId(b!.id)}
+                          disabled={isPending}
+                        />
+                      </>
+                    }
+                  >
+                    {b!.bio && (
+                      <div
+                        className="font-sans text-xs mt-1 line-clamp-2"
+                        style={{ color: "var(--muted-foreground)" }}
+                      >
+                        {b!.bio}
+                      </div>
+                    )}
+                    {(() => {
+                      const ranges = getUpcomingVacations(
+                        exceptionsByBarber[b!.id] ?? [],
+                      ).slice(0, 2);
+                      if (!ranges.length) return null;
+                      return (
+                        <div
+                          className="font-sans text-xs mt-1 flex items-center gap-1"
+                          style={{ color: "oklch(0.75 0.15 85)" }}
+                        >
+                          <Plane size={11} />
+                          {ranges
+                            .map((r) => formatVacationRange(r.start, r.end))
+                            .join(" · ")}
+                        </div>
+                      );
+                    })()}
+                  </AdminCard>
+                </SortableBarberItem>
+              ))}
+          </div>
+        </SortableContext>
+      </DndContext>
 
       {/* Add barber modal */}
       <Modal
@@ -1237,6 +1302,36 @@ function VacationsPanel({
           Ajouter
         </button>
       </div>
+    </div>
+  );
+}
+
+function SortableBarberItem({
+  id,
+  children,
+}: {
+  id: string;
+  children: React.ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className="flex items-stretch gap-1"
+    >
+      <button
+        {...attributes}
+        {...listeners}
+        className="flex-shrink-0 flex items-center cursor-grab active:cursor-grabbing touch-none px-1"
+        style={{ color: "var(--muted-foreground)" }}
+        aria-label="Réordonner"
+        tabIndex={-1}
+      >
+        <GripVertical size={14} />
+      </button>
+      <div className="flex-1 min-w-0">{children}</div>
     </div>
   );
 }

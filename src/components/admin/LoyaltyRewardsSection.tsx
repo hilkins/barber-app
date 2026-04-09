@@ -2,8 +2,27 @@
 
 import { useTransition, useState } from "react";
 import { toast } from "sonner";
-import { upsertLoyaltyReward, deleteLoyaltyReward } from "@/actions/admin";
-import { Eye, EyeOff, Pencil } from "lucide-react";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+  upsertLoyaltyReward,
+  deleteLoyaltyReward,
+  reorderLoyaltyRewards,
+} from "@/actions/admin";
+import { Eye, EyeOff, GripVertical, Pencil } from "lucide-react";
 import Modal, { AdminCard, CardIconButton, DeleteIconButton } from "./Modal";
 
 type Reward = {
@@ -52,6 +71,22 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [form, setForm] = useState<FormState>(defaultForm);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [rewardOrder, setRewardOrder] = useState<string[]>(() =>
+    rewards.map((r) => r.id),
+  );
+  const sensors = useSensors(useSensor(PointerSensor));
+
+  function handleRewardDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = rewardOrder.indexOf(String(active.id));
+    const newIndex = rewardOrder.indexOf(String(over.id));
+    const next = arrayMove(rewardOrder, oldIndex, newIndex);
+    setRewardOrder(next);
+    startTransition(async () => {
+      await reorderLoyaltyRewards(next);
+    });
+  }
 
   function openAdd() {
     setForm(defaultForm);
@@ -173,56 +208,71 @@ export default function LoyaltyRewardsSection({ salonId, rewards }: Props) {
         </div>
         <div className="gold-rule mb-8" />
 
-        <div className="space-y-3">
-          {rewards.length === 0 && (
-            <p
-              className="font-sans text-sm py-8 text-center"
-              style={{ color: "var(--muted-foreground)" }}
-            >
-              Aucune récompense configurée
-            </p>
-          )}
-          {rewards.map((reward) => (
-            <AdminCard
-              key={reward.id}
-              isActive={reward.is_active}
-              name={reward.reward_description}
-              actions={
-                <>
-                  <CardIconButton
-                    onClick={() => handleToggleActive(reward)}
-                    disabled={isPending}
-                    title={reward.is_active ? "Désactiver" : "Activer"}
-                  >
-                    {reward.is_active ? (
-                      <EyeOff size={14} />
-                    ) : (
-                      <Eye size={14} />
-                    )}
-                  </CardIconButton>
-                  <CardIconButton
-                    onClick={() => openEdit(reward)}
-                    disabled={isPending}
-                    title="Modifier"
-                  >
-                    <Pencil size={14} />
-                  </CardIconButton>
-                  <DeleteIconButton
-                    onClick={() => setConfirmDeleteId(reward.id)}
-                    disabled={isPending}
-                  />
-                </>
-              }
-            >
-              <div
-                className="font-sans text-xs mt-0.5"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                {reward.stamps_required} tampons requis
-              </div>
-            </AdminCard>
-          ))}
-        </div>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleRewardDragEnd}
+        >
+          <SortableContext
+            items={rewardOrder}
+            strategy={verticalListSortingStrategy}
+          >
+            <div className="space-y-3">
+              {rewards.length === 0 && (
+                <p
+                  className="font-sans text-sm py-8 text-center"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  Aucune récompense configurée
+                </p>
+              )}
+              {rewardOrder
+                .map((id) => rewards.find((r) => r.id === id))
+                .filter(Boolean)
+                .map((reward) => (
+                  <SortableRewardItem key={reward!.id} id={reward!.id}>
+                    <AdminCard
+                      isActive={reward!.is_active}
+                      name={reward!.reward_description}
+                      actions={
+                        <>
+                          <CardIconButton
+                            onClick={() => handleToggleActive(reward!)}
+                            disabled={isPending}
+                            title={reward!.is_active ? "Désactiver" : "Activer"}
+                          >
+                            {reward!.is_active ? (
+                              <EyeOff size={14} />
+                            ) : (
+                              <Eye size={14} />
+                            )}
+                          </CardIconButton>
+                          <CardIconButton
+                            onClick={() => openEdit(reward!)}
+                            disabled={isPending}
+                            title="Modifier"
+                          >
+                            <Pencil size={14} />
+                          </CardIconButton>
+                          <DeleteIconButton
+                            onClick={() => setConfirmDeleteId(reward!.id)}
+                            disabled={isPending}
+                          />
+                        </>
+                      }
+                    >
+                      <div
+                        className="font-sans text-xs mt-0.5"
+                        style={{ color: "var(--muted-foreground)" }}
+                      >
+                        {reward!.stamps_required} tampons requis
+                      </div>
+                    </AdminCard>
+                  </SortableRewardItem>
+                ))}
+            </div>
+          </SortableContext>
+        </DndContext>
       </div>
 
       {/* Add modal */}
@@ -391,6 +441,36 @@ function RewardForm({
           Annuler
         </button>
       </div>
+    </div>
+  );
+}
+
+function SortableRewardItem({
+  id,
+  children,
+}: {
+  id: string;
+  children: React.ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className="flex items-stretch gap-1"
+    >
+      <button
+        {...attributes}
+        {...listeners}
+        className="flex-shrink-0 flex items-center cursor-grab active:cursor-grabbing touch-none px-1"
+        style={{ color: "var(--muted-foreground)" }}
+        aria-label="Réordonner"
+        tabIndex={-1}
+      >
+        <GripVertical size={14} />
+      </button>
+      <div className="flex-1 min-w-0">{children}</div>
     </div>
   );
 }
