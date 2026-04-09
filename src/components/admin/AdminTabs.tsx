@@ -21,6 +21,7 @@ const PlanningSection = dynamic(() => import("@/components/PlanningSection"), {
 interface OwnerData {
   salonId: string;
   clients: ClientRow[];
+  categories: { id: string; name: string; sort_order: number }[];
   rewards: any[];
   salon: any;
   availabilitiesByBarber: Record<string, any[]>;
@@ -63,6 +64,7 @@ export default function AdminTabs({
           salonId={ownerData.salonId}
           barbers={barbers}
           services={services}
+          categories={ownerData.categories}
           rewards={ownerData.rewards}
           salon={ownerData.salon}
           availabilitiesByBarber={ownerData.availabilitiesByBarber}

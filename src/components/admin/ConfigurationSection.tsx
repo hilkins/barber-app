@@ -13,10 +13,13 @@ type ShopClosure = {
   note: string | null;
 };
 
+type Category = { id: string; name: string; sort_order: number };
+
 type Props = {
   salonId: string;
   barbers: any[];
   services: any[];
+  categories: Category[];
   rewards: any[];
   salon: any;
   availabilitiesByBarber: Record<string, any[]>;
@@ -37,6 +40,7 @@ export default function ConfigurationSection({
   salonId,
   barbers,
   services,
+  categories,
   rewards,
   salon,
   availabilitiesByBarber,
@@ -103,7 +107,8 @@ export default function ConfigurationSection({
           allServices={services.map((s: any) => ({
             id: s.id,
             name: s.name,
-            category: s.category ?? null,
+            category:
+              categories.find((c) => c.id === s.category_id)?.name ?? null,
           }))}
           assignedServicesByBarber={assignedServicesByBarber}
           availabilitiesByBarber={availabilitiesByBarber}
@@ -120,6 +125,7 @@ export default function ConfigurationSection({
         <ServicesSection
           salonId={salonId}
           services={services}
+          categories={categories}
           barbers={barbers}
           assignedBarbersByService={assignedBarbersByService}
         />

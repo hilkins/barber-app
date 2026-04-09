@@ -26,21 +26,30 @@ export default async function AdminDashboard({
     .single();
   const salonId = salon?.id ?? "";
 
-  // Always fetch barbers and services (needed for Planning by all roles)
-  const [{ data: barbers }, { data: services }] = await Promise.all([
-    admin
-      .from("barbers")
-      .select("id, bio, is_active, user_id, users(full_name, email)")
-      .order("created_at"),
-    admin
-      .from("services")
-      .select(
-        "id, name, category, description, duration_min, price_cents, is_active",
-      )
-      .eq("salon_id", salonId)
-      .order("category")
-      .order("name"),
-  ]);
+  // Always fetch barbers, services and categories (needed for Planning by all roles)
+  const [{ data: barbers }, { data: services }, { data: categories }] =
+    await Promise.all([
+      admin
+        .from("barbers")
+        .select(
+          "id, bio, is_active, user_id, sort_order, users(full_name, email)",
+        )
+        .order("sort_order")
+        .order("created_at"),
+      admin
+        .from("services")
+        .select(
+          "id, name, category_id, description, duration_min, price_cents, is_active, sort_order",
+        )
+        .eq("salon_id", salonId)
+        .order("sort_order")
+        .order("name"),
+      admin
+        .from("service_categories")
+        .select("id, name, sort_order")
+        .eq("salon_id", salonId)
+        .order("sort_order"),
+    ]);
 
   // Owner-only data
   let ownerData = null;
@@ -54,8 +63,11 @@ export default async function AdminDashboard({
     ] = await Promise.all([
       admin
         .from("loyalty_rewards")
-        .select("id, stamps_required, reward_description, is_active")
+        .select(
+          "id, stamps_required, reward_description, is_active, sort_order",
+        )
         .eq("salon_id", salonId)
+        .order("sort_order")
         .order("stamps_required"),
       admin
         .from("availabilities")
@@ -133,6 +145,11 @@ export default async function AdminDashboard({
     ownerData = {
       salonId,
       clients,
+      categories: (categories ?? []) as {
+        id: string;
+        name: string;
+        sort_order: number;
+      }[],
       rewards: (rewards ?? []) as any[],
       salon: {
         id: salonId,

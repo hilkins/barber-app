@@ -2,7 +2,7 @@
 
 import { useTransition, useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown, X, Eye, EyeOff, Pencil } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, Pencil } from "lucide-react";
 import {
   upsertService,
   deleteService,
@@ -10,19 +10,12 @@ import {
 } from "@/actions/admin";
 import Modal, { AdminCard, CardIconButton, DeleteIconButton } from "./Modal";
 
-// Default display order — categories not in this list appear after, alphabetically
-const CATEGORY_ORDER = [
-  "Cheveux",
-  "Formules",
-  "Barbe",
-  "Soins du visage",
-  "Locks",
-];
+type Category = { id: string; name: string; sort_order: number };
 
 type Service = {
   id: string;
   name: string;
-  category: string | null;
+  category_id: string | null;
   description: string | null;
   duration_min: number;
   price_cents: number;
@@ -38,13 +31,14 @@ type Barber = {
 type Props = {
   salonId: string;
   services: Service[];
+  categories: Category[];
   barbers: Barber[];
   assignedBarbersByService: Record<string, string[]>;
 };
 
 type FormState = {
   name: string;
-  category: string;
+  categoryId: string;
   description: string;
   durationMin: string;
   priceEuros: string;
@@ -53,7 +47,7 @@ type FormState = {
 
 const defaultForm: FormState = {
   name: "",
-  category: "",
+  categoryId: "",
   description: "",
   durationMin: "",
   priceEuros: "",
@@ -71,7 +65,7 @@ const inputStyle = {
 function serviceToForm(s: Service): FormState {
   return {
     name: s.name,
-    category: s.category ?? "",
+    categoryId: s.category_id ?? "",
     description: s.description ?? "",
     durationMin: String(s.duration_min),
     priceEuros: s.price_cents === 0 ? "0" : (s.price_cents / 100).toFixed(2),
@@ -82,6 +76,7 @@ function serviceToForm(s: Service): FormState {
 export default function ServicesSection({
   salonId,
   services,
+  categories,
   barbers,
   assignedBarbersByService,
 }: Props) {
@@ -91,13 +86,6 @@ export default function ServicesSection({
   const [form, setForm] = useState<FormState>(defaultForm);
   const [selectedBarberIds, setSelectedBarberIds] = useState<string[]>([]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  // Derive known categories from services for the form datalist
-  const knownCategories = [
-    ...new Set([
-      ...CATEGORY_ORDER,
-      ...services.map((s) => s.category).filter(Boolean),
-    ]),
-  ] as string[];
 
   function openAdd() {
     setForm(defaultForm);
@@ -135,7 +123,7 @@ export default function ServicesSection({
       const result = await upsertService({
         salonId,
         name,
-        category: form.category || undefined,
+        categoryId: form.categoryId || undefined,
         description: form.description.trim() || undefined,
         durationMin,
         priceCents: Math.round(priceEuros * 100),
@@ -170,7 +158,7 @@ export default function ServicesSection({
           id: editingService.id,
           salonId,
           name,
-          category: form.category || undefined,
+          categoryId: form.categoryId || undefined,
           description: form.description.trim() || undefined,
           durationMin,
           priceCents: Math.round(priceEuros * 100),
@@ -207,7 +195,7 @@ export default function ServicesSection({
         id: service.id,
         salonId,
         name: service.name,
-        category: service.category ?? undefined,
+        categoryId: service.category_id ?? undefined,
         description: service.description ?? undefined,
         durationMin: service.duration_min,
         priceCents: service.price_cents,
@@ -223,22 +211,20 @@ export default function ServicesSection({
     });
   }
 
-  // Group by category, uncategorised last
+  // Group by category using DB sort_order; uncategorised last
   const grouped: Record<string, Service[]> = {};
   for (const s of services) {
-    const cat = s.category ?? "Autres";
-    if (!grouped[cat]) grouped[cat] = [];
-    grouped[cat].push(s);
+    const catId = s.category_id ?? "__uncategorised__";
+    if (!grouped[catId]) grouped[catId] = [];
+    grouped[catId].push(s);
   }
-  const orderedCategories = [
-    ...CATEGORY_ORDER.filter((c) => grouped[c]),
-    ...Object.keys(grouped)
-      .filter((c) => !CATEGORY_ORDER.includes(c))
-      .sort(),
+  const orderedCategoryIds = [
+    ...categories.map((c) => c.id).filter((id) => grouped[id]),
+    ...(grouped["__uncategorised__"] ? ["__uncategorised__"] : []),
   ];
 
   const [openCategory, setOpenCategory] = useState<string | null>(
-    orderedCategories[0] ?? null,
+    orderedCategoryIds[0] ?? null,
   );
 
   function toggleCategory(cat: string) {
@@ -270,92 +256,102 @@ export default function ServicesSection({
         <div className="gold-rule mb-8" />
 
         <div className="space-y-8">
-          {orderedCategories.map((cat) => (
-            <div key={cat}>
-              <button
-                onClick={() => toggleCategory(cat)}
-                className="flex items-center gap-2 w-full text-left mb-3 group"
-              >
-                <span
-                  className="font-sans text-xs tracking-widest uppercase"
-                  style={{ color: "var(--muted-foreground)" }}
+          {orderedCategoryIds.map((catId) => {
+            const catName =
+              catId === "__uncategorised__"
+                ? "Autres"
+                : (categories.find((c) => c.id === catId)?.name ?? catId);
+            return (
+              <div key={catId}>
+                <button
+                  onClick={() => toggleCategory(catId)}
+                  className="flex items-center gap-2 w-full text-left mb-3 group"
                 >
-                  {cat}
-                </span>
-                <span
-                  className="font-sans text-xs"
-                  style={{ color: "var(--muted-foreground)" }}
-                >
-                  ({grouped[cat].length})
-                </span>
-                <ChevronDown
-                  size={14}
-                  className="transition-transform"
-                  style={{
-                    color: "var(--muted-foreground)",
-                    transform:
-                      openCategory !== cat ? "rotate(-90deg)" : "rotate(0deg)",
-                  }}
-                />
-              </button>
-              {openCategory === cat && (
-                <div className="space-y-2">
-                  {grouped[cat].map((service) => (
-                    <AdminCard
-                      key={service.id}
-                      isActive={service.is_active}
-                      name={service.name}
-                      actions={
-                        <>
-                          <CardIconButton
-                            onClick={() => handleToggleActive(service)}
-                            disabled={isPending}
-                            title={service.is_active ? "Désactiver" : "Activer"}
-                          >
-                            {service.is_active ? (
-                              <EyeOff size={14} />
-                            ) : (
-                              <Eye size={14} />
-                            )}
-                          </CardIconButton>
-                          <CardIconButton
-                            onClick={() => openEdit(service)}
-                            disabled={isPending}
-                            title="Modifier"
-                          >
-                            <Pencil size={14} />
-                          </CardIconButton>
-                          <DeleteIconButton
-                            onClick={() => setConfirmDeleteId(service.id)}
-                            disabled={isPending}
-                          />
-                        </>
-                      }
-                    >
-                      <div
-                        className="font-sans text-xs mt-0.5"
-                        style={{ color: "var(--muted-foreground)" }}
+                  <span
+                    className="font-sans text-xs tracking-widest uppercase"
+                    style={{ color: "var(--muted-foreground)" }}
+                  >
+                    {catName}
+                  </span>
+                  <span
+                    className="font-sans text-xs"
+                    style={{ color: "var(--muted-foreground)" }}
+                  >
+                    ({grouped[catId].length})
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className="transition-transform"
+                    style={{
+                      color: "var(--muted-foreground)",
+                      transform:
+                        openCategory !== catId
+                          ? "rotate(-90deg)"
+                          : "rotate(0deg)",
+                    }}
+                  />
+                </button>
+                {openCategory === catId && (
+                  <div className="space-y-2">
+                    {grouped[catId].map((service) => (
+                      <AdminCard
+                        key={service.id}
+                        isActive={service.is_active}
+                        name={service.name}
+                        actions={
+                          <>
+                            <CardIconButton
+                              onClick={() => handleToggleActive(service)}
+                              disabled={isPending}
+                              title={
+                                service.is_active ? "Désactiver" : "Activer"
+                              }
+                            >
+                              {service.is_active ? (
+                                <EyeOff size={14} />
+                              ) : (
+                                <Eye size={14} />
+                              )}
+                            </CardIconButton>
+                            <CardIconButton
+                              onClick={() => openEdit(service)}
+                              disabled={isPending}
+                              title="Modifier"
+                            >
+                              <Pencil size={14} />
+                            </CardIconButton>
+                            <DeleteIconButton
+                              onClick={() => setConfirmDeleteId(service.id)}
+                              disabled={isPending}
+                            />
+                          </>
+                        }
                       >
-                        {service.duration_min} min ·{" "}
-                        {service.price_cents === 0
-                          ? "Sur devis"
-                          : `${(service.price_cents / 100).toFixed(2)} €`}
-                      </div>
-                      {service.is_active &&
-                        !assignedBarbersByService[service.id]?.length && (
-                          <div
-                            className="font-sans text-xs mt-0.5"
-                            style={{ color: "var(--destructive)" }}
-                          >
-                            Aucun coiffeur associé
-                          </div>
-                        )}
-                    </AdminCard>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+                        <div
+                          className="font-sans text-xs mt-0.5"
+                          style={{ color: "var(--muted-foreground)" }}
+                        >
+                          {service.duration_min} min ·{" "}
+                          {service.price_cents === 0
+                            ? "Sur devis"
+                            : `${(service.price_cents / 100).toFixed(2)} €`}
+                        </div>
+                        {service.is_active &&
+                          !assignedBarbersByService[service.id]?.length && (
+                            <div
+                              className="font-sans text-xs mt-0.5"
+                              style={{ color: "var(--destructive)" }}
+                            >
+                              Aucun coiffeur associé
+                            </div>
+                          )}
+                      </AdminCard>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -373,7 +369,7 @@ export default function ServicesSection({
           isPending={isPending}
           submitLabel="Ajouter"
           inputStyle={inputStyle}
-          categories={knownCategories}
+          categories={categories}
           barbers={barbers}
           selectedBarberIds={selectedBarberIds}
           onToggleBarber={toggleBarber}
@@ -394,7 +390,7 @@ export default function ServicesSection({
           isPending={isPending}
           submitLabel="Enregistrer"
           inputStyle={inputStyle}
-          categories={knownCategories}
+          categories={categories}
           barbers={barbers}
           selectedBarberIds={selectedBarberIds}
           onToggleBarber={toggleBarber}
@@ -452,7 +448,7 @@ type ServiceFormProps = {
   isPending: boolean;
   submitLabel: string;
   inputStyle: React.CSSProperties;
-  categories: string[];
+  categories: Category[];
   barbers: Barber[];
   selectedBarberIds: string[];
   onToggleBarber: (barberId: string) => void;
@@ -471,22 +467,6 @@ function ServiceForm({
   selectedBarberIds,
   onToggleBarber,
 }: ServiceFormProps) {
-  const [creatingNew, setCreatingNew] = useState(
-    form.category !== "" && !categories.includes(form.category),
-  );
-
-  const selectValue = creatingNew ? "__new__" : form.category;
-
-  function handleSelectChange(val: string) {
-    if (val === "__new__") {
-      setCreatingNew(true);
-      onChange("category", "");
-    } else {
-      setCreatingNew(false);
-      onChange("category", val);
-    }
-  }
-
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -517,50 +497,21 @@ function ServiceForm({
           >
             Catégorie
           </label>
-          {creatingNew ? (
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={form.category}
-                onChange={(e) => onChange("category", e.target.value)}
-                placeholder="Nom de la nouvelle catégorie"
-                disabled={isPending}
-                autoFocus
-                className="flex-1 font-sans text-sm px-3 py-2"
-                style={inputStyle}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setCreatingNew(false);
-                  onChange("category", "");
-                }}
-                disabled={isPending}
-                className="p-2 transition-opacity hover:opacity-70"
-                style={{ color: "var(--muted-foreground)" }}
-                aria-label="Annuler"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          ) : (
-            <select
-              id="svc-category"
-              value={selectValue}
-              onChange={(e) => handleSelectChange(e.target.value)}
-              disabled={isPending}
-              className="w-full font-sans text-sm px-3 py-2"
-              style={inputStyle}
-            >
-              <option value="">Sans catégorie</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-              <option value="__new__">+ Nouvelle catégorie…</option>
-            </select>
-          )}
+          <select
+            id="svc-category"
+            value={form.categoryId}
+            onChange={(e) => onChange("categoryId", e.target.value)}
+            disabled={isPending}
+            className="w-full font-sans text-sm px-3 py-2"
+            style={inputStyle}
+          >
+            <option value="">Sans catégorie</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
       <div>

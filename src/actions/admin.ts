@@ -119,10 +119,42 @@ export async function deleteBarber(id: string) {
   return { success: true };
 }
 
+export async function upsertServiceCategory(data: {
+  salonId: string;
+  name: string;
+  sortOrder?: number;
+  id?: string;
+}) {
+  await requireRole("owner");
+  const admin = createAdminClient();
+  if (data.id) {
+    await admin
+      .from("service_categories")
+      .update({ name: data.name, sort_order: data.sortOrder ?? 0 })
+      .eq("id", data.id);
+  } else {
+    await admin.from("service_categories").insert({
+      salon_id: data.salonId,
+      name: data.name,
+      sort_order: data.sortOrder ?? 0,
+    });
+  }
+  revalidatePath("/admin");
+  return { success: true };
+}
+
+export async function deleteServiceCategory(id: string) {
+  await requireRole("owner");
+  const admin = createAdminClient();
+  await admin.from("service_categories").delete().eq("id", id);
+  revalidatePath("/admin");
+  return { success: true };
+}
+
 export async function upsertService(data: {
   salonId: string;
   name: string;
-  category?: string;
+  categoryId?: string;
   description?: string;
   durationMin: number;
   priceCents: number;
@@ -134,7 +166,7 @@ export async function upsertService(data: {
   const payload = {
     salon_id: data.salonId,
     name: data.name,
-    category: data.category ?? null,
+    category_id: data.categoryId ?? null,
     description: data.description ?? null,
     duration_min: data.durationMin,
     price_cents: data.priceCents,
@@ -153,6 +185,57 @@ export async function upsertService(data: {
     revalidatePath("/admin");
     return { success: true, id: inserted?.id as string };
   }
+}
+
+export async function reorderCategories(orderedIds: string[]) {
+  await requireRole("owner");
+  const admin = createAdminClient();
+  await Promise.all(
+    orderedIds.map((id, index) =>
+      admin
+        .from("service_categories")
+        .update({ sort_order: index })
+        .eq("id", id),
+    ),
+  );
+  revalidatePath("/admin");
+  return { success: true };
+}
+
+export async function reorderServices(orderedIds: string[]) {
+  await requireRole("owner");
+  const admin = createAdminClient();
+  await Promise.all(
+    orderedIds.map((id, index) =>
+      admin.from("services").update({ sort_order: index }).eq("id", id),
+    ),
+  );
+  revalidatePath("/admin");
+  return { success: true };
+}
+
+export async function reorderBarbers(orderedIds: string[]) {
+  await requireRole("owner");
+  const admin = createAdminClient();
+  await Promise.all(
+    orderedIds.map((id, index) =>
+      admin.from("barbers").update({ sort_order: index }).eq("id", id),
+    ),
+  );
+  revalidatePath("/admin");
+  return { success: true };
+}
+
+export async function reorderLoyaltyRewards(orderedIds: string[]) {
+  await requireRole("owner");
+  const admin = createAdminClient();
+  await Promise.all(
+    orderedIds.map((id, index) =>
+      admin.from("loyalty_rewards").update({ sort_order: index }).eq("id", id),
+    ),
+  );
+  revalidatePath("/admin");
+  return { success: true };
 }
 
 export async function deleteService(id: string) {
